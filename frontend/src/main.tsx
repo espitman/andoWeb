@@ -53,7 +53,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.19";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.20";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [House, Search, Bookmark, Settings2];

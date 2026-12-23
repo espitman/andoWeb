@@ -14,7 +14,6 @@ import {
   Bookmark,
   Settings2,
   Star,
-  X,
   Plus,
   Check,
   ArrowDownToLine,
@@ -282,11 +281,12 @@ function PullIndicator({
     </div>
   );
 }
+type CinemaPage = Title | Actor | { media_type: "shelf"; id: number };
 function Cinema() {
   const [tab, go] = useState(0),
     [filter, choose] = useState(0),
     [query, search] = useState(""),
-    [pages, setPages] = useState<(Title | Actor)[]>(
+    [pages, setPages] = useState<CinemaPage[]>(
       () =>
         history.state?.titles ??
         (history.state?.cineTitle ? [history.state.cineTitle] : []),
@@ -294,8 +294,7 @@ function Cinema() {
     [retry, refresh] = useState(0),
     [group, select] = useState(0),
     [slide, show] = useState(0);
-  const [more, expand] = useState<number>(),
-    [update, setUpdate] = useState<Update>();
+  const [update, setUpdate] = useState<Update>();
   const [library, save] = useState<Title[][]>(() =>
     JSON.parse(localStorage.getItem("library") || "[[],[],[]]"),
   );
@@ -313,7 +312,7 @@ function Cinema() {
     useFeed(paths[3], retry),
   ];
   const active = pages.at(-1);
-  const home = tab === 0 && more === undefined && !active && !update;
+  const home = tab === 0 && !active && !update;
   const gesture = useRef<{ x: number; y: number } | null>(null);
   const indicator = useRef<((distance: number) => void) | null>(null);
   const distance = useRef(0);
@@ -350,7 +349,7 @@ function Cinema() {
   const sources = useRef<(HTMLImageElement | null)[]>([]);
   const touch = useRef({ x: 0, y: 0 });
   const moving = useRef(false);
-  function open(t?: Title | Actor, element?: HTMLElement) {
+  function open(t?: CinemaPage, element?: HTMLElement) {
     if (moving.current) return;
     if (!t) {
       history.back();
@@ -376,11 +375,14 @@ function Cinema() {
   }, [pages]);
   useEffect(() => {
     document.title = active
-      ? (active.media_type === "person" ? active.name : name(active)) +
-        " · CineTrack"
+      ? (active.media_type === "shelf"
+          ? shelves[active.id]
+          : active.media_type === "person"
+            ? active.name
+            : name(active)) + " · CineTrack"
       : "CineTrack";
   }, [active]);
-  function transitionTo(next: (Title | Actor)[]) {
+  function transitionTo(next: CinemaPage[]) {
     const forward = next.length > pages.length;
     const img = sources.current[Math.max(next.length, pages.length) - 1];
     if (
@@ -458,7 +460,6 @@ function Cinema() {
         )
           dismiss();
       } else if (active) open(undefined);
-      else if (more !== undefined) expand(undefined);
       else if (tab) go(0);
       else return false;
       return true;
@@ -568,7 +569,7 @@ function Cinema() {
               setPull(0);
             }}
             hidden={!!active}
-            key={tab + "-" + more}
+            key={tab}
             inert={!!(active || update)}
           >
             {home && <PullIndicator ref={indicator} refreshing={refreshing} />}
@@ -581,23 +582,12 @@ function Cinema() {
                 aria-label="Search titles"
                 onClick={() => {
                   go(1);
-                  expand(undefined);
                 }}
               >
                 <Search />
               </button>
             </header>
-            {more !== undefined ? (
-              <>
-                <h2>
-                  {shelves[more]}
-                  <button onClick={() => expand(undefined)}>
-                    Close <X size={16} />
-                  </button>
-                </h2>
-                {feed(feeds[more])}
-              </>
-            ) : tab === 0 ? (
+            {tab === 0 ? (
               <>
                 <div className="filters">
                   {chips(["All", "Movies", "TV series"], filter, (i) => {
@@ -673,7 +663,9 @@ function Cinema() {
                   <section key={i}>
                     <h2>
                       {shelves[i]}
-                      <button onClick={() => expand(i)}>
+                      <button
+                        onClick={() => open({ media_type: "shelf", id: i })}
+                      >
                         See all <ArrowRight size={15} />
                       </button>
                     </h2>
@@ -741,7 +733,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.7"}
+                  {import.meta.env.VITE_VERSION || "1.0.8"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>
@@ -760,7 +752,6 @@ function Cinema() {
                   aria-pressed={i === tab}
                   onClick={() => {
                     go(i);
-                    expand(undefined);
                   }}
                 >
                   <Icon size={22} />
@@ -770,7 +761,23 @@ function Cinema() {
             })}
           </nav>
           {pages.map((active, index) =>
-            active.media_type === "person" ? (
+            active.media_type === "shelf" ? (
+              <main
+                key={"shelf-" + active.id}
+                className="shelf"
+                hidden={index !== pages.length - 1}
+                inert={!!update}
+                aria-label={shelves[active.id]}
+              >
+                <header>
+                  <button aria-label="Back" onClick={() => open()}>
+                    <ArrowLeft size={22} />
+                  </button>
+                  <h1>{shelves[active.id]}</h1>
+                </header>
+                {feed(feeds[active.id])}
+              </main>
+            ) : active.media_type === "person" ? (
               <main
                 key={index + "person" + active.id}
                 className="detail profile"

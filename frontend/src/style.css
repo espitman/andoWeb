@@ -959,3 +959,18 @@ main.profile {
   color: var(--accent);
   font-weight: 600;
 }
+main.shelf {
+  padding-bottom: 36px;
+}
+.shelf header {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 1;
+  justify-content: flex-start;
+  gap: 14px;
+}
+.shelf h1 {
+  margin: 0;
+  font-size: 22px;
+}

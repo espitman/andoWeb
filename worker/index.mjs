@@ -9,6 +9,7 @@ export default {
     const { pathname: p, searchParams: q } = new URL(request.url);
     const fail = (status, message) => Response.json({ message }, { status });
     if (request.method !== "GET") return fail(405, "GET only");
+    const person = /^\/tm\/person\/[1-9]\d{0,8}$/.test(p);
     const details =
       /^\/tm\/(movie|tv)\/\d{1,9}$/.test(p) && q.get("details") === "1";
     let url,
@@ -38,6 +39,7 @@ export default {
       url = "https://image.tmdb.org/t/p" + p.slice(7);
     } else if (
       /^\/tm\/(movie|tv)\/(popular|top_rated|\d{1,9})$/.test(p) ||
+      person ||
       p === "/tm/search/multi"
     ) {
       if (!env.TMDB_TOKEN) return fail(503, "TMDB token required");
@@ -45,6 +47,7 @@ export default {
       const params = new URLSearchParams({
         language: q.get("language") === "en-US" ? "en-US" : "fa-IR",
       });
+      if (person) params.set("append_to_response", "combined_credits");
       if (details) params.set("append_to_response", "credits,recommendations");
       if (p === "/tm/search/multi") {
         const query = q.get("query")?.trim();
@@ -139,6 +142,42 @@ export default {
           { headers: h },
         );
       }
+      if (person) {
+        const d = await r.json();
+        const seen = new Set();
+        const credits = (d.combined_credits?.cast || [])
+          .filter((t) => {
+            const key = t.media_type + t.id;
+            if (
+              !t.poster_path ||
+              t.adult ||
+              seen.has(key) ||
+              !["movie", "tv"].includes(t.media_type)
+            )
+              return false;
+            seen.add(key);
+            return true;
+          })
+          .sort((a, b) => b.vote_count - a.vote_count)
+          .slice(0, 20);
+        return Response.json(
+          {
+            name: d.name,
+            biography: d.biography,
+            birthday: d.birthday,
+            deathday: d.deathday,
+            place: d.place_of_birth,
+            department: d.known_for_department,
+            credits,
+          },
+          {
+            headers: {
+              "Access-Control-Allow-Origin": "*",
+              "Cache-Control": "public,max-age=1800",
+            },
+          },
+        );
+      }
       if (details) {
         const d = await r.json();
         const names = (list = []) =>
@@ -175,7 +214,8 @@ export default {
             music: jobs(["Original Music Composer"]),
             cast: (d.credits?.cast || [])
               .slice(0, 12)
-              .map(({ name, character, profile_path }) => ({
+              .map(({ id, name, character, profile_path }) => ({
+                id,
                 name,
                 character,
                 profile_path,

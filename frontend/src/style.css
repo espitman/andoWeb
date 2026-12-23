@@ -863,7 +863,10 @@ main.detail {
   scrollbar-width: none;
   scroll-snap-type: x proximity;
 }
-.cast > div {
+.cast > button {
+  text-align: left;
+  align-self: flex-start;
+  overflow-wrap: anywhere;
   flex: 0 0 92px;
   font-size: 13px;
   scroll-snap-align: start;
@@ -924,4 +927,42 @@ main.detail {
   flex: 1;
   min-width: 0;
   height: 10px;
+}
+main.profile {
+  background:
+    radial-gradient(ellipse at 15% 0%, #a7d96c23, transparent 380px), var(--bg);
+}
+.profileContent {
+  max-width: 900px;
+  margin: auto;
+  padding: 88px var(--gap) 28px;
+}
+.profile .identity {
+  align-items: center;
+  margin-bottom: 26px;
+}
+.profile .cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.profile .cover img {
+  position: absolute;
+  inset: 0;
+}
+.profile .cover img[hidden] {
+  display: none;
+}
+.profile p {
+  white-space: pre-line;
+}
+.profile .shortBio {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.readBio {
+  color: var(--accent);
+  font-weight: 600;
 }

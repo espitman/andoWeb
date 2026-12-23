@@ -2,6 +2,13 @@ import { useEffect, useState, Fragment, ReactNode } from "react";
 import { base, Title, genres } from "./api";
 import { UserRound } from "lucide-react";
 
+export type Actor = {
+  id: number;
+  name: string;
+  character: string;
+  profile_path: string | null;
+  media_type: "person";
+};
 type Info = {
   tagline: string;
   overview: string;
@@ -22,7 +29,7 @@ type Info = {
   creators: string[];
   writers: string[];
   music: string[];
-  cast: { name: string; character: string; profile_path: string | null }[];
+  cast: Omit<Actor, "media_type">[];
   related: Title[];
 };
 const money = (n?: number) =>
@@ -41,9 +48,11 @@ const date = (v?: string) =>
     : null;
 export function Details({
   t,
+  onActor,
   related,
 }: {
   t: Title;
+  onActor: (actor: Actor, el: HTMLElement) => void;
   related: (items: Title[]) => ReactNode;
 }) {
   const [info, setInfo] = useState<Info>();
@@ -56,7 +65,12 @@ export function Details({
     setError(false);
     const timer = setTimeout(() => c.abort(), 15000);
     fetch(
-      base + "/tm/" + t.media_type + "/" + t.id + "?language=en-US&details=1",
+      base +
+        "/tm/" +
+        t.media_type +
+        "/" +
+        t.id +
+        "?language=en-US&details=1&cast=2",
       { signal: c.signal },
     )
       .then((r) => {
@@ -162,7 +176,13 @@ export function Details({
           <h2>Cast</h2>
           <div className="cast">
             {info.cast.map((person, i) => (
-              <div key={i}>
+              <button
+                key={i}
+                disabled={!person.id}
+                onClick={(e) =>
+                  onActor({ ...person, media_type: "person" }, e.currentTarget)
+                }
+              >
                 <div className="portrait">
                   <UserRound />
                   {person.profile_path && (
@@ -176,7 +196,7 @@ export function Details({
                 </div>
                 <b>{person.name}</b>
                 <small>{person.character}</small>
-              </div>
+              </button>
             ))}
           </div>
         </>
@@ -204,5 +224,127 @@ export function Details({
         </>
       )}
     </>
+  );
+}
+
+type Bio = {
+  biography: string;
+  birthday: string | null;
+  deathday: string | null;
+  place: string | null;
+  department: string;
+  credits: Title[];
+};
+export function Profile({
+  actor,
+  renderTitles,
+}: {
+  actor: Actor;
+  renderTitles: (items: Title[]) => ReactNode;
+}) {
+  const [data, set] = useState<Bio>();
+  const [error, fail] = useState(false);
+  const [retry, again] = useState(0);
+  const [expanded, expand] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const c = new AbortController();
+    const timer = setTimeout(() => c.abort(), 15000);
+    fail(false);
+    fetch(base + "/tm/person/" + actor.id + "?language=en-US", {
+      signal: c.signal,
+    })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then((d) => {
+        if (!Array.isArray(d.credits)) throw Error();
+        if (live) set(d);
+      })
+      .catch(() => {
+        if (live) fail(true);
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      live = false;
+      clearTimeout(timer);
+      c.abort();
+    };
+  }, [actor.id, retry]);
+  return (
+    <div className="profileContent">
+      <div className="identity">
+        <div className="cover">
+          <UserRound size={52} />
+          {actor.profile_path && (
+            <img
+              alt={actor.name}
+              src={base + "/tm-img/w185" + actor.profile_path}
+              onError={(e) => (e.currentTarget.hidden = true)}
+            />
+          )}
+        </div>
+        <div>
+          <div className="kind">
+            {data?.department?.toUpperCase() || "CAST"}
+          </div>
+          <h1>{actor.name}</h1>
+          {actor.character && <span>as {actor.character}</span>}
+        </div>
+      </div>
+      {error ? (
+        <div className="empty">
+          Couldn’t load profile.{" "}
+          <button onClick={() => again((n) => n + 1)}>Try again</button>
+        </div>
+      ) : !data ? (
+        <div className="shimmer detailsLoading" aria-label="Loading profile" />
+      ) : (
+        <>
+          {(data.birthday || data.place || data.deathday) && (
+            <dl>
+              {data.birthday && (
+                <>
+                  <dt>Born</dt>
+                  <dd>{date(data.birthday)}</dd>
+                </>
+              )}
+              {data.place && (
+                <>
+                  <dt>Birthplace</dt>
+                  <dd>{data.place}</dd>
+                </>
+              )}
+              {data.deathday && (
+                <>
+                  <dt>Died</dt>
+                  <dd>{date(data.deathday)}</dd>
+                </>
+              )}
+            </dl>
+          )}
+          <h2>Biography</h2>
+          <p className={expanded || data.biography?.length <= 200 ? "" : "shortBio"}>
+            {data.biography || "No biography available."}
+          </p>
+          {data.biography?.length > 200 && (
+            <button
+              className="readBio"
+              aria-expanded={expanded}
+              onClick={() => expand(!expanded)}
+            >
+              {expanded ? "Show less" : "Read more"}
+            </button>
+          )}
+          {data.credits.length > 0 && (
+            <>
+              <h2>Known for</h2>
+              {renderTitles(data.credits)}
+            </>
+          )}
+        </>
+      )}
+    </div>
   );
 }

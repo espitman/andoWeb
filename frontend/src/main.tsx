@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { Details } from "./Details";
+import { Actor, Profile, Details } from "./Details";
 import { RefreshCw } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useEffect, useState, useRef } from "react";
@@ -244,7 +244,7 @@ function Cinema() {
   const [tab, go] = useState(0),
     [filter, choose] = useState(0),
     [query, search] = useState(""),
-    [pages, setPages] = useState<Title[]>(
+    [pages, setPages] = useState<(Title | Actor)[]>(
       () =>
         history.state?.titles ??
         (history.state?.cineTitle ? [history.state.cineTitle] : []),
@@ -302,7 +302,7 @@ function Cinema() {
   const sources = useRef<(HTMLImageElement | null)[]>([]);
   const touch = useRef(0);
   const moving = useRef(false);
-  function open(t?: Title, element?: HTMLElement) {
+  function open(t?: Title | Actor, element?: HTMLElement) {
     if (moving.current) return;
     if (!t) {
       history.back();
@@ -311,7 +311,8 @@ function Cinema() {
     const next = [...pages, t];
     sources.current.length = pages.length;
     sources.current.push(
-      element?.querySelector<HTMLImageElement>(".art img") ?? null,
+      element?.querySelector<HTMLImageElement>(".art img, .portrait img") ??
+        null,
     );
     history.pushState({ titles: next }, "", "#/" + t.media_type + "/" + t.id);
     transitionTo(next);
@@ -326,9 +327,12 @@ function Cinema() {
     return () => window.removeEventListener("popstate", sync);
   }, [pages]);
   useEffect(() => {
-    document.title = active ? name(active) + " · CineTrack" : "CineTrack";
+    document.title = active
+      ? (active.media_type === "person" ? active.name : name(active)) +
+        " · CineTrack"
+      : "CineTrack";
   }, [active]);
-  function transitionTo(next: Title[]) {
+  function transitionTo(next: (Title | Actor)[]) {
     const forward = next.length > pages.length;
     const img = sources.current[Math.max(next.length, pages.length) - 1];
     if (
@@ -715,7 +719,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.4"}
+                  {import.meta.env.VITE_VERSION || "1.0.5"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>
@@ -743,16 +747,15 @@ function Cinema() {
               );
             })}
           </nav>
-          {pages.map((active, index) => (
-            <main
-              hidden={index !== pages.length - 1}
-              key={index + "-" + key(active)}
-              className="detail"
-              inert={!!update}
-              aria-label="Title details"
-            >
-              <div className="scene">
-                <Art t={active} wide />
+          {pages.map((active, index) =>
+            active.media_type === "person" ? (
+              <main
+                key={index + "person" + active.id}
+                className="detail profile"
+                hidden={index !== pages.length - 1}
+                inert={!!update}
+                aria-label="Cast profile"
+              >
                 <button
                   className="back"
                   aria-label="Back"
@@ -760,48 +763,69 @@ function Cinema() {
                 >
                   <ArrowLeft />
                 </button>
-              </div>
-              <div className="detailContent">
-                <div className="identity">
-                  <div className="cover">
-                    <Art
-                      t={active}
-                      initial={
-                        sources.current[index]?.isConnected
-                          ? sources.current[index]?.getAttribute("src") ||
-                            undefined
-                          : undefined
-                      }
-                    />
-                  </div>
-                  <div>
-                    <div className="kind">
-                      {active.media_type === "tv" ? "TV SERIES" : "MOVIE"}
+                <Profile actor={active} renderTitles={(items) => grid(items)} />
+              </main>
+            ) : (
+              <main
+                hidden={index !== pages.length - 1}
+                key={index + "-" + key(active)}
+                className="detail"
+                inert={!!update}
+                aria-label="Title details"
+              >
+                <div className="scene">
+                  <Art t={active} wide />
+                  <button
+                    className="back"
+                    aria-label="Back"
+                    onClick={() => open()}
+                  >
+                    <ArrowLeft />
+                  </button>
+                </div>
+                <div className="detailContent">
+                  <div className="identity">
+                    <div className="cover">
+                      <Art
+                        t={active}
+                        initial={
+                          sources.current[index]?.isConnected
+                            ? sources.current[index]?.getAttribute("src") ||
+                              undefined
+                            : undefined
+                        }
+                      />
                     </div>
-                    <h1>{name(active)}</h1>
-                    <Meta t={active} />
+                    <div>
+                      <div className="kind">
+                        {active.media_type === "tv" ? "TV SERIES" : "MOVIE"}
+                      </div>
+                      <h1>{name(active)}</h1>
+                      <Meta t={active} />
+                    </div>
                   </div>
+                  <div className="choices">
+                    {[Bookmark, Heart, Eye].map((Icon, i) => (
+                      <button
+                        key={i}
+                        aria-pressed={has(active, i)}
+                        onClick={() => toggle(active, i)}
+                      >
+                        <Icon />
+                        {lists[i]}
+                      </button>
+                    ))}
+                  </div>
+                  <Details
+                    key={key(active)}
+                    t={active}
+                    onActor={open}
+                    related={(items) => grid(items, true)}
+                  />
                 </div>
-                <div className="choices">
-                  {[Bookmark, Heart, Eye].map((Icon, i) => (
-                    <button
-                      key={i}
-                      aria-pressed={has(active, i)}
-                      onClick={() => toggle(active, i)}
-                    >
-                      <Icon />
-                      {lists[i]}
-                    </button>
-                  ))}
-                </div>
-                <Details
-                  key={key(active)}
-                  t={active}
-                  related={(items) => grid(items, true)}
-                />
-              </div>
-            </main>
-          ))}
+              </main>
+            ),
+          )}
           {update && (
             <div className="overlay">
               <article className="body" role="dialog" aria-modal>

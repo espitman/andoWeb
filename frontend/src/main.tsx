@@ -581,14 +581,6 @@ function Cinema() {
                     choose(i);
                     show(0);
                   })}
-                  <button
-                    className="reload"
-                    aria-label="Refresh titles"
-                    disabled={refreshing}
-                    onClick={reloadHome}
-                  >
-                    <RefreshCw size={17} className={refreshing ? "spin" : ""} />
-                  </button>
                 </div>
                 {feeds.some((f) => f.error && f.items.length > 0) && (
                   <div className="stale">
@@ -719,7 +711,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.5"}
+                  {import.meta.env.VITE_VERSION || "1.0.6"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>

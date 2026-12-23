@@ -773,14 +773,6 @@ main.detail {
 .filters .chips {
   margin: 0;
 }
-.shell .reload {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--card);
-}
 .pull {
   position: fixed;
   top: 0;

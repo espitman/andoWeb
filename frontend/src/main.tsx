@@ -231,12 +231,23 @@ function HeroSkeleton() {
     </section>
   );
 }
+function DownloadProgress({ percent }: { percent: number }) {
+  const value = Math.min(100, Math.max(0, Math.round(percent)));
+  return (
+    <div className="downloadProgress">
+      <progress aria-label="Download progress" value={value} max={100} />
+      <strong>{value}%</strong>
+    </div>
+  );
+}
 function Cinema() {
   const [tab, go] = useState(0),
     [filter, choose] = useState(0),
     [query, search] = useState(""),
-    [active, setActive] = useState<Title | undefined>(
-      () => history.state?.cineTitle,
+    [pages, setPages] = useState<Title[]>(
+      () =>
+        history.state?.titles ??
+        (history.state?.cineTitle ? [history.state.cineTitle] : []),
     ),
     [retry, refresh] = useState(0),
     [group, select] = useState(0),
@@ -259,6 +270,7 @@ function Cinema() {
     useFeed(paths[2], retry),
     useFeed(paths[3], retry),
   ];
+  const active = pages.at(-1);
   const home = tab === 0 && more === undefined && !active && !update;
   const gesture = useRef<{ x: number; y: number } | null>(null);
   const [pull, setPull] = useState(0);
@@ -286,48 +298,69 @@ function Cinema() {
     .filter((t) => t.backdrop_path)
     .slice(0, 5);
   const hero = featured[slide] || featured[0];
-  const source = useRef<HTMLImageElement | null>(null);
+  // Keep the previous detail DOM mounted so both scroll axes survive Back.
+  const sources = useRef<(HTMLImageElement | null)[]>([]);
   const touch = useRef(0);
+  const moving = useRef(false);
   function open(t?: Title, element?: HTMLElement) {
+    if (moving.current) return;
     if (!t) {
       history.back();
       return;
     }
-    history.pushState({ cineTitle: t }, "", "#/" + t.media_type + "/" + t.id);
-    transitionTo(t, element);
+    const next = [...pages, t];
+    sources.current.length = pages.length;
+    sources.current.push(
+      element?.querySelector<HTMLImageElement>(".art img") ?? null,
+    );
+    history.pushState({ titles: next }, "", "#/" + t.media_type + "/" + t.id);
+    transitionTo(next);
   }
   useEffect(() => {
-    const sync = () => transitionTo(history.state?.cineTitle);
+    const sync = () =>
+      transitionTo(
+        history.state?.titles ??
+          (history.state?.cineTitle ? [history.state.cineTitle] : []),
+      );
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
-  }, []);
+  }, [pages]);
   useEffect(() => {
     document.title = active ? name(active) + " · CineTrack" : "CineTrack";
   }, [active]);
-  function transitionTo(t?: Title, element?: HTMLElement) {
-    if (active && t) {
-      source.current = null;
-      setActive(t);
-      return;
-    }
-    if (element) source.current = element.querySelector(".art img");
-    const img = source.current;
+  function transitionTo(next: Title[]) {
+    const forward = next.length > pages.length;
+    const img = sources.current[Math.max(next.length, pages.length) - 1];
     if (
       !document.startViewTransition ||
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
       !img?.isConnected ||
-      !img.naturalWidth
+      !img.naturalWidth ||
+      Math.abs(next.length - pages.length) !== 1
     ) {
-      setActive(t);
+      setPages(next);
       return;
     }
-    if (t) img.style.viewTransitionName = "artwork";
+    moving.current = true;
+    const markSource = () => {
+      // Only the tapped card and its destination may participate.
+      const parent = img.closest(".detail");
+      parent?.classList.add("transition-source");
+      img.style.viewTransitionName = "artwork";
+    };
+    const clearSource = () => {
+      img.closest(".detail")?.classList.remove("transition-source");
+      img.style.viewTransitionName = "";
+    };
+    if (forward) markSource();
     const transition = document.startViewTransition(() => {
-      img.style.viewTransitionName = t ? "" : "artwork";
-      flushSync(() => setActive(t));
+      if (forward) clearSource();
+      flushSync(() => setPages(next));
+      if (!forward) markSource();
     });
     transition.finished.finally(() => {
-      img.style.viewTransitionName = "";
+      clearSource();
+      moving.current = false;
     });
   }
   const has = (t: Title, i = 0) => library[i].some((x) => key(x) === key(t));
@@ -347,7 +380,18 @@ function Cinema() {
     setUpdate(undefined);
   }
   useEffect(() => {
-    window.onUpdate = (u) => setUpdate(u.state === "idle" ? undefined : u);
+    let installing = false;
+    window.onUpdate = (u) => {
+      if (u.state === "ready") {
+        if (installing) return;
+        installing = true;
+        setUpdate({ ...u, state: "installing", message: "Installing update…" });
+        send("install");
+        return;
+      }
+      installing = u.state === "installing";
+      setUpdate(u.state === "idle" ? undefined : u);
+    };
     send("ready");
     return () => {
       delete window.onUpdate;
@@ -478,25 +522,27 @@ function Cinema() {
               <div
                 className="pull"
                 role="status"
+                aria-label={
+                  refreshing
+                    ? "Refreshing"
+                    : pull >= 62
+                      ? "Release to refresh"
+                      : "Pull to refresh"
+                }
                 style={{
-                  height: refreshing ? 54 : pull,
-                  transition: pull ? "none" : "height .25s",
+                  opacity: refreshing ? 1 : Math.min(1, pull / 35),
+                  transform:
+                    "translate(-50%, " + (refreshing ? 16 : pull - 48) + "px)",
+                  transition: pull
+                    ? "none"
+                    : "transform .22s ease-out,opacity .18s",
                 }}
               >
-                {(pull > 0 || refreshing) && (
-                  <>
-                    <RefreshCw
-                      size={18}
-                      className={refreshing ? "spin" : ""}
-                      style={{ transform: "rotate(" + pull * 4 + "deg)" }}
-                    />
-                    {refreshing
-                      ? "Refreshing…"
-                      : pull >= 62
-                        ? "Release to refresh"
-                        : "Pull to refresh"}
-                  </>
-                )}
+                <RefreshCw
+                  size={21}
+                  className={refreshing ? "spin" : ""}
+                  style={{ transform: "rotate(" + pull * 4 + "deg)" }}
+                />
               </div>
             )}
             <header>
@@ -669,7 +715,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.3"}
+                  {import.meta.env.VITE_VERSION || "1.0.4"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>
@@ -697,9 +743,10 @@ function Cinema() {
               );
             })}
           </nav>
-          {active && (
+          {pages.map((active, index) => (
             <main
-              key={key(active)}
+              hidden={index !== pages.length - 1}
+              key={index + "-" + key(active)}
               className="detail"
               inert={!!update}
               aria-label="Title details"
@@ -720,8 +767,9 @@ function Cinema() {
                     <Art
                       t={active}
                       initial={
-                        source.current?.isConnected
-                          ? source.current.getAttribute("src") || undefined
+                        sources.current[index]?.isConnected
+                          ? sources.current[index]?.getAttribute("src") ||
+                            undefined
                           : undefined
                       }
                     />
@@ -753,7 +801,7 @@ function Cinema() {
                 />
               </div>
             </main>
-          )}
+          ))}
           {update && (
             <div className="overlay">
               <article className="body" role="dialog" aria-modal>
@@ -765,27 +813,27 @@ function Cinema() {
                     : ""}
                 </p>
                 <p>{update.notes}</p>
-                {update.state === "downloading" && (
-                  <progress value={update.percent} max={100} />
+                {["downloading", "verifying", "installing"].includes(
+                  update.state,
+                ) && (
+                  <DownloadProgress
+                    percent={
+                      update.state === "downloading"
+                        ? (update.percent ?? 0)
+                        : 100
+                    }
+                  />
                 )}
-                {["available", "error", "ready"].includes(update.state) && (
+                {["available", "error"].includes(update.state) && (
                   <Button
                     fill
                     onClick={() =>
-                      send(
-                        update.state === "ready"
-                          ? "install"
-                          : update.state === "error"
-                            ? "retry"
-                            : "download",
-                      )
+                      send(update.state === "error" ? "retry" : "download")
                     }
                   >
-                    {update.state === "ready"
-                      ? "Install update"
-                      : update.state === "error"
-                        ? "Try again"
-                        : "Download update"}
+                    {update.state === "error"
+                      ? "Try again"
+                      : "Download & install"}
                   </Button>
                 )}
                 {!update.required &&

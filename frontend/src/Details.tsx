@@ -273,18 +273,9 @@ export function Profile({
     };
   }, [actor.id, retry]);
   return (
-    <div className="profileContent">
+    <div className="detailContent">
       <div className="identity">
-        <div className="cover">
-          <UserRound size={52} />
-          {actor.profile_path && (
-            <img
-              alt={actor.name}
-              src={base + "/tm-img/w185" + actor.profile_path}
-              onError={(e) => (e.currentTarget.hidden = true)}
-            />
-          )}
-        </div>
+        <div className="posterSlot" aria-hidden="true" />
         <div>
           <div className="kind">
             {data?.department?.toUpperCase() || "CAST"}
@@ -325,7 +316,11 @@ export function Profile({
             </dl>
           )}
           <h2>Biography</h2>
-          <p className={expanded || data.biography?.length <= 200 ? "" : "shortBio"}>
+          <p
+            className={
+              expanded || data.biography?.length <= 200 ? "" : "shortBio"
+            }
+          >
             {data.biography || "No biography available."}
           </p>
           {data.biography?.length > 200 && (

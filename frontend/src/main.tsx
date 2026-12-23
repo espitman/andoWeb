@@ -14,6 +14,7 @@ import Framework7 from "framework7/lite";
 import Framework7React, { App, Page, Button } from "framework7-react";
 import "framework7/css";
 import {
+  UserRound,
   Clapperboard,
   Compass,
   Search,
@@ -28,7 +29,7 @@ import {
   ArrowRight,
   ArrowLeft,
 } from "lucide-react";
-import { Title, key, name, year, image, titles, genres } from "./api";
+import { base, Title, key, name, year, image, titles, genres } from "./api";
 import "./style.css";
 
 Framework7.use(Framework7React);
@@ -48,7 +49,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.13";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.14";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [Compass, Search, Bookmark, Settings2];
@@ -434,6 +435,91 @@ function trackTitle(label: HTMLDivElement | null) {
   for (const node of [page, content, heading, heading.parentElement!])
     resize.observe(node);
   return () => resize.disconnect();
+}
+function DetailHeader({
+  active,
+  back,
+  initial,
+}: {
+  active: Title | Actor;
+  back: () => void;
+  initial?: string;
+}) {
+  const person = active.media_type === "person";
+  const label = person ? active.name : name(active);
+  const portrait =
+    person && active.profile_path
+      ? base + "/tm-img/w185" + active.profile_path
+      : undefined;
+  return (
+    <>
+      {" "}
+      <div className="titleBar">
+        <div
+          style={
+            portrait
+              ? ({
+                  "--poster": "url(" + portrait + ")",
+                  "--backdrop": "url(" + portrait + ")",
+                } as React.CSSProperties)
+              : undefined
+          }
+          className="compactTitle"
+          aria-hidden="true"
+        >
+          <div className="miniPoster" />
+          <div className="miniInfo">
+            <strong>{label}</strong>
+            <div>
+              {person ? (
+                <span>
+                  {active.character ? "as " + active.character : "Cast"}
+                </span>
+              ) : (
+                <>
+                  {active.media_type === "tv" ? "TV Series" : "Movie"}
+                  {year(active) && " · " + year(active)}
+                  {active.vote_average > 0 && <Rating t={active} />}
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+        <button className="back" aria-label="Back" onClick={back}>
+          <ArrowLeft />
+        </button>
+      </div>
+      <div
+        className="scene"
+        style={
+          portrait ? { backgroundImage: "url(" + portrait + ")" } : undefined
+        }
+      >
+        {!person && <Art t={active} wide headerImage="--backdrop" />}
+      </div>
+      <div className="posterTrack">
+        <div ref={trackTitle} className="movingTitle" aria-hidden="true">
+          {label}
+        </div>
+        <div className="cover">
+          {person ? (
+            <>
+              <UserRound size={52} />
+              {portrait && (
+                <img
+                  alt={active.name}
+                  src={portrait}
+                  onError={(e) => (e.currentTarget.hidden = true)}
+                />
+              )}
+            </>
+          ) : (
+            <Art t={active} headerImage="--poster" initial={initial} />
+          )}
+        </div>
+      </div>
+    </>
+  );
 }
 function Cinema() {
   const [tab, go] = useState(0),
@@ -940,13 +1026,7 @@ function Cinema() {
                 inert={!!update}
                 aria-label="Cast profile"
               >
-                <button
-                  className="back"
-                  aria-label="Back"
-                  onClick={() => open()}
-                >
-                  <ArrowLeft />
-                </button>
+                <DetailHeader active={active} back={() => open()} />
                 <Profile actor={active} renderTitles={(items) => grid(items)} />
               </main>
             ) : (
@@ -957,50 +1037,15 @@ function Cinema() {
                 inert={!!update}
                 aria-label="Title details"
               >
-                <div className="titleBar">
-                  <div className="compactTitle" aria-hidden="true">
-                    <div className="miniPoster" />
-                    <div className="miniInfo">
-                      <strong>{name(active)}</strong>
-                      <div>
-                        {active.media_type === "tv" ? "TV Series" : "Movie"}
-                        {year(active) && " · " + year(active)}
-                        {active.vote_average > 0 && <Rating t={active} />}
-                      </div>
-                    </div>
-                  </div>
-                  <button
-                    className="back"
-                    aria-label="Back"
-                    onClick={() => open()}
-                  >
-                    <ArrowLeft />
-                  </button>
-                </div>
-                <div className="scene">
-                  <Art t={active} wide headerImage="--backdrop" />
-                </div>
-                <div className="posterTrack">
-                  <div
-                    ref={trackTitle}
-                    className="movingTitle"
-                    aria-hidden="true"
-                  >
-                    {name(active)}
-                  </div>
-                  <div className="cover">
-                    <Art
-                      t={active}
-                      headerImage="--poster"
-                      initial={
-                        sources.current[index]?.isConnected
-                          ? sources.current[index]?.getAttribute("src") ||
-                            undefined
-                          : undefined
-                      }
-                    />
-                  </div>
-                </div>
+                <DetailHeader
+                  active={active}
+                  back={() => open()}
+                  initial={
+                    sources.current[index]?.isConnected
+                      ? sources.current[index]?.getAttribute("src") || undefined
+                      : undefined
+                  }
+                />
                 <div className="detailContent">
                   <div className="identity">
                     <div className="posterSlot" aria-hidden="true" />

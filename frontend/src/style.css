@@ -602,7 +602,7 @@ main.detail {
   background: var(--bg);
   animation: none;
 }
-main.detail:not(.profile) {
+main.detail {
   --scene-height: clamp(245px, 39vh, 540px);
   --bar-height: 80px;
   --poster-width: clamp(90px, 25vw, 158px);
@@ -817,6 +817,7 @@ main.detail:not(.profile) {
     .miniInfo strong {
       opacity: 0;
     }
+    .profile .identity span,
     .detailContent .identity .kind {
       animation: revealTitle linear reverse both;
       animation-timeline: scroll(nearest block);
@@ -1112,10 +1113,6 @@ main.detail:not(.profile) {
 .transition-source .cover img {
   view-transition-name: none;
 }
-.profile .back {
-  position: fixed;
-  z-index: 3;
-}
 .downloadProgress {
   display: flex;
   align-items: center;
@@ -1133,20 +1130,29 @@ main.detail:not(.profile) {
   height: 10px;
 }
 main.profile {
-  background:
-    radial-gradient(ellipse at 15% 0%, #a7d96c23, transparent 380px), var(--bg);
+  --scene-height: clamp(224px, 32vh, 360px);
 }
-.profileContent {
-  max-width: 900px;
-  margin: auto;
-  padding: 88px var(--gap) 28px;
+.profile .scene {
+  background: radial-gradient(ellipse at 20% 10%, #a7d96c42, transparent 90%)
+    center 28% / cover var(--card);
+}
+.profile .scene:after {
+  backdrop-filter: blur(14px);
+}
+.profile .miniInfo span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.profile .identity > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .profile .identity {
   align-items: center;
   margin-bottom: 26px;
 }
 .profile .cover {
-  position: relative;
   display: grid;
   place-items: center;
 }

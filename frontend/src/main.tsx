@@ -49,7 +49,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.15";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.16";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [Compass, Search, Bookmark, Settings2];
@@ -647,14 +647,44 @@ function Cinema() {
       img.closest(".detail")?.classList.remove("transition-source");
       img.style.viewTransitionName = "";
     };
+    // The clipping radius belongs to the frame, not the shared image.
+    const root = document.documentElement.style;
+    const radius = (card: boolean) => {
+      const frame = card
+        ? img.parentElement
+        : document.querySelector("main.detail:not([hidden]) .cover");
+      return frame ? getComputedStyle(frame).borderRadius : "0px";
+    };
+    root.setProperty("--artwork-from", radius(forward));
+    const portrait = img.closest(".portrait");
+    const useFullPortrait = () => {
+      const cover = document.querySelector<HTMLImageElement>(
+        "main.detail.profile:not([hidden]) .cover img",
+      );
+      if (
+        portrait &&
+        cover?.naturalWidth &&
+        cover.currentSrc === img.currentSrc
+      ) {
+        document.documentElement.dataset.portraitFrame = forward
+          ? "new"
+          : "old";
+      }
+    };
     if (forward) markSource();
+    else useFullPortrait();
     const transition = document.startViewTransition(() => {
       if (forward) clearSource();
       flushSync(() => setPages(next));
       if (!forward) markSource();
+      else useFullPortrait();
+      root.setProperty("--artwork-to", radius(!forward));
     });
     transition.finished.finally(() => {
       clearSource();
+      delete document.documentElement.dataset.portraitFrame;
+      root.removeProperty("--artwork-from");
+      root.removeProperty("--artwork-to");
       moving.current = false;
     });
   }

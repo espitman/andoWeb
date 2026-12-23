@@ -509,11 +509,32 @@ progress {
     background-position: -200%;
   }
 }
+/* Use the uncropped portrait for both shapes instead of blending two face crops. */
+:root[data-portrait-frame]::view-transition-old(artwork),
+:root[data-portrait-frame]::view-transition-new(artwork) {
+  animation: none;
+  object-position: center 25%;
+  mix-blend-mode: normal;
+}
+:root[data-portrait-frame="new"]::view-transition-old(artwork),
+:root[data-portrait-frame="old"]::view-transition-new(artwork) {
+  opacity: 0;
+}
 ::view-transition-group(artwork) {
   animation-duration: 0.42s;
   animation-timing-function: cubic-bezier(0.22, 0.8, 0.25, 1);
+}
+@keyframes artworkCorners {
+  from {
+    border-radius: var(--artwork-from);
+  }
+  to {
+    border-radius: var(--artwork-to);
+  }
+}
+::view-transition-image-pair(artwork) {
   overflow: hidden;
-  border-radius: 16px;
+  animation: artworkCorners 0.42s cubic-bezier(0.22, 0.8, 0.25, 1) both;
 }
 ::view-transition-old(artwork),
 ::view-transition-new(artwork) {

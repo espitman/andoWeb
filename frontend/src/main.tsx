@@ -756,7 +756,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.10"}
+                  {import.meta.env.VITE_VERSION || "1.0.11"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>
@@ -848,20 +848,23 @@ function Cinema() {
                 <div className="scene">
                   <Art t={active} wide headerImage="--backdrop" />
                 </div>
+                <div className="posterTrack">
+                  <div className="cover">
+                    <Art
+                      t={active}
+                      headerImage="--poster"
+                      initial={
+                        sources.current[index]?.isConnected
+                          ? sources.current[index]?.getAttribute("src") ||
+                            undefined
+                          : undefined
+                      }
+                    />
+                  </div>
+                </div>
                 <div className="detailContent">
                   <div className="identity">
-                    <div className="cover">
-                      <Art
-                        t={active}
-                        headerImage="--poster"
-                        initial={
-                          sources.current[index]?.isConnected
-                            ? sources.current[index]?.getAttribute("src") ||
-                              undefined
-                            : undefined
-                        }
-                      />
-                    </div>
+                    <div className="posterSlot" aria-hidden="true" />
                     <div>
                       <div className="kind">
                         {active.media_type === "tv" ? "TV SERIES" : "MOVIE"}

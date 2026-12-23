@@ -605,6 +605,9 @@ main.detail {
 main.detail:not(.profile) {
   --scene-height: clamp(245px, 39vh, 540px);
   --bar-height: 80px;
+  --poster-width: clamp(90px, 25vw, 158px);
+  --poster-inset: max(0px, (100% - 900px) / 2);
+  --dock-at: calc(var(--scene-height) - 70px);
   scroll-padding-top: var(--bar-height);
 }
 .titleBar {
@@ -731,9 +734,61 @@ main.detail:not(.profile) {
   color: white;
   z-index: 1;
 }
+/* Keep the slot in flow while the same cover travels into the title bar. */
+.posterTrack {
+  position: relative;
+  height: 0;
+  margin-top: -60px;
+  pointer-events: none;
+  z-index: 1;
+}
+.posterTrack .cover {
+  position: absolute;
+  left: calc(var(--gap) + var(--poster-inset));
+  width: var(--poster-width);
+  transform-origin: top left;
+}
+.posterSlot {
+  flex: none;
+  width: var(--poster-width);
+  aspect-ratio: 2 / 3;
+}
+@keyframes dockPoster {
+  to {
+    transform: translateX(calc(56px - max(0px, (100vw - 900px) / 2)))
+      scale(tan(atan2(40px, var(--poster-width))));
+  }
+}
+@supports (animation-timeline: scroll()) and
+  (transform: scale(tan(atan2(1px, 2px)))) {
+  @media (prefers-reduced-motion: no-preference) {
+    .posterTrack {
+      position: sticky;
+      top: 10px;
+      z-index: 4;
+    }
+    .posterTrack .cover {
+      animation: dockPoster linear both;
+      animation-timeline: scroll(nearest block);
+      animation-range: max(0px, var(--dock-at) - 200px) var(--dock-at);
+    }
+    @media (min-width: 900px) {
+      .posterTrack .cover {
+        /* Clear the title before the poster reaches the bar on wide screens. */
+        animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
+      }
+    }
+    .miniPoster {
+      visibility: hidden;
+    }
+    .compactTitle {
+      animation-range: calc(var(--dock-at) - 95px) var(--dock-at);
+    }
+  }
+}
 .detailContent {
   max-width: 900px;
-  margin: -60px auto 0;
+  margin: 0 auto;
   padding: 0 var(--gap);
   position: relative;
   animation: enter 0.35s ease-out;

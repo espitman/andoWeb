@@ -15,6 +15,7 @@ import Framework7React, { App, Page, Button } from "framework7-react";
 import "framework7/css";
 import {
   UserRound,
+  LayoutGrid,
   Clapperboard,
   Compass,
   Search,
@@ -52,7 +53,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.17";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.18";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [Compass, Search, Bookmark, Settings2];
@@ -249,18 +250,35 @@ function Featured({
   select,
   saved,
   toggle,
-  all,
 }: {
   items: Title[];
   running: boolean;
   select: (t: Title, el: HTMLElement) => void;
   saved: (t: Title) => boolean;
   toggle: (t: Title) => void;
-  all: () => void;
 }) {
   const [index, setIndex] = useState(0);
   const slider = useRef<SwiperInstance | null>(null);
   const section = useRef<HTMLElement>(null);
+  const backdrop = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    // Reuse the active slide's decoded artwork, even when it finishes loading late.
+    const poster = section.current?.querySelector<HTMLImageElement>(
+      ".swiper-slide-active .art img",
+    );
+    const canvas = backdrop.current;
+    if (!poster || !canvas) return;
+    const paint = () => {
+      if (!poster.naturalWidth) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(poster, 0, 0, canvas.width, canvas.height);
+    };
+    paint();
+    poster.addEventListener("load", paint);
+    return () => poster.removeEventListener("load", paint);
+  }, [index, running]);
   const current = items[index] || items[0];
   const loop = items.length >= 6;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -306,6 +324,13 @@ function Featured({
       aria-roledescription="carousel"
       ref={section}
     >
+      <canvas
+        className="featureGlow"
+        ref={backdrop}
+        width={5}
+        height={7}
+        aria-hidden="true"
+      />
       <Swiper
         centeredSlides
         slidesPerView={1.59}
@@ -376,26 +401,6 @@ function Featured({
           {current.media_type === "tv" ? "TV Series" : "Movie"}
         </span>
       </button>
-      <div className="filmstrip">
-        {items.map((t, i) => (
-          <button
-            key={key(t)}
-            aria-label={"Show " + name(t)}
-            aria-pressed={i === index}
-            onClick={() => jump(i)}
-          >
-            <img
-              alt=""
-              decoding="async"
-              src={image(t).replace("/w500/", "/w185/")}
-            />
-          </button>
-        ))}
-        <button className="featureAll" onClick={all}>
-          <ArrowRight size={17} />
-          All
-        </button>
-      </div>
     </section>
   );
 }
@@ -414,11 +419,6 @@ function HeroSkeleton() {
       <div className="featureInfo">
         <div className="shimmer line" />
         <div className="shimmer line" />
-      </div>
-      <div className="filmstrip">
-        {Array.from({ length: 7 }, (_, i) => (
-          <span className="shimmer" key={i} />
-        ))}
       </div>
     </section>
   );
@@ -1025,9 +1025,16 @@ function Cinema() {
             {tab === 0 ? (
               <>
                 <div className="filters">
-                  {chips(["All", "Movies", "TV series"], filter, (i) => {
-                    choose(i);
-                  })}
+                  {chips(["All", "Movies", "TV series"], filter, choose)}
+                  {featured.length > 0 && (
+                    <button
+                      className="featureAll"
+                      aria-label="All featured titles"
+                      onClick={() => open({ media_type: "shelf", id: 4 })}
+                    >
+                      <LayoutGrid size={19} />
+                    </button>
+                  )}
                 </div>
                 {feeds.some((f) => f.error && f.items.length > 0) && (
                   <div className="stale">
@@ -1043,7 +1050,6 @@ function Cinema() {
                     select={open}
                     saved={has}
                     toggle={toggle}
-                    all={() => open({ media_type: "shelf", id: 4 })}
                   />
                 ) : feeds[indices[0]].loading ? (
                   <HeroSkeleton />

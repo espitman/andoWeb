@@ -2,7 +2,7 @@
 import { Actor, Profile, Details } from "./Details";
 import { RefreshCw } from "lucide-react";
 import { flushSync } from "react-dom";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useImperativeHandle } from "react";
 import { createRoot } from "react-dom/client";
 import Framework7 from "framework7/lite";
 import Framework7React, { App, Page, Button } from "framework7-react";
@@ -115,6 +115,19 @@ function Meta({ t }: { t: Title }) {
     </div>
   );
 }
+const pendingImages = new WeakMap<Element, () => void>();
+const posterObserver = new IntersectionObserver(
+  (entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const load = pendingImages.get(entry.target);
+      posterObserver.unobserve(entry.target);
+      pendingImages.delete(entry.target);
+      load?.();
+    }
+  },
+  { rootMargin: "240px 60px" },
+);
 function Art({
   t,
   wide = false,
@@ -156,24 +169,19 @@ function Art({
       }
       if (!controller.signal.aborted) el.alt = name(t) || "Poster unavailable";
     };
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect();
-          void load();
-        }
-      },
-      { rootMargin: "60px" },
-    );
     if (wide) void load();
-    else observer.observe(el);
+    else {
+      pendingImages.set(el, load);
+      posterObserver.observe(el);
+    }
     return () => {
-      observer.disconnect();
+      posterObserver.unobserve(el);
+      pendingImages.delete(el);
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [t, wide]);
-  return <img ref={ref} src={initial} alt="" />;
+  return <img decoding="async" ref={ref} src={initial} alt="" />;
 }
 function PosterSkeletons({ row }: { row: boolean }) {
   return (
@@ -240,6 +248,40 @@ function DownloadProgress({ percent }: { percent: number }) {
     </div>
   );
 }
+function PullIndicator({
+  ref,
+  refreshing,
+}: {
+  ref: React.Ref<(distance: number) => void>;
+  refreshing: boolean;
+}) {
+  const [pull, setPull] = useState(0);
+  useImperativeHandle(ref, () => setPull, []);
+  return (
+    <div
+      className="pull"
+      role="status"
+      aria-label={
+        refreshing
+          ? "Refreshing"
+          : pull >= 62
+            ? "Release to refresh"
+            : "Pull to refresh"
+      }
+      style={{
+        opacity: refreshing ? 1 : Math.min(1, pull / 35),
+        transform: "translate(-50%, " + (refreshing ? 16 : pull - 48) + "px)",
+        transition: pull ? "none" : "transform .22s ease-out,opacity .18s",
+      }}
+    >
+      <RefreshCw
+        size={21}
+        className={refreshing ? "spin" : ""}
+        style={{ transform: "rotate(" + pull * 4 + "deg)" }}
+      />
+    </div>
+  );
+}
 function Cinema() {
   const [tab, go] = useState(0),
     [filter, choose] = useState(0),
@@ -273,7 +315,13 @@ function Cinema() {
   const active = pages.at(-1);
   const home = tab === 0 && more === undefined && !active && !update;
   const gesture = useRef<{ x: number; y: number } | null>(null);
-  const [pull, setPull] = useState(0);
+  const indicator = useRef<((distance: number) => void) | null>(null);
+  const distance = useRef(0);
+  function setPull(value: number) {
+    if (distance.current === value) return;
+    distance.current = value;
+    indicator.current?.(value);
+  }
   const [refreshing, setRefreshing] = useState(false);
   const loading = feeds.some((f) => f.loading);
   function reloadHome() {
@@ -300,7 +348,7 @@ function Cinema() {
   const hero = featured[slide] || featured[0];
   // Keep the previous detail DOM mounted so both scroll axes survive Back.
   const sources = useRef<(HTMLImageElement | null)[]>([]);
-  const touch = useRef(0);
+  const touch = useRef({ x: 0, y: 0 });
   const moving = useRef(false);
   function open(t?: Title | Actor, element?: HTMLElement) {
     if (moving.current) return;
@@ -482,6 +530,7 @@ function Cinema() {
       <Page pageContent={false}>
         <div className={light ? "shell light" : "shell"}>
           <main
+            className={home ? "discover" : undefined}
             onTouchStart={(e) => {
               const point = e.touches[0];
               gesture.current =
@@ -514,7 +563,7 @@ function Cinema() {
               setPull(0);
             }}
             onTouchEnd={() => {
-              if (gesture.current && pull >= 62) reloadHome();
+              if (gesture.current && distance.current >= 62) reloadHome();
               gesture.current = null;
               setPull(0);
             }}
@@ -522,33 +571,7 @@ function Cinema() {
             key={tab + "-" + more}
             inert={!!(active || update)}
           >
-            {home && (
-              <div
-                className="pull"
-                role="status"
-                aria-label={
-                  refreshing
-                    ? "Refreshing"
-                    : pull >= 62
-                      ? "Release to refresh"
-                      : "Pull to refresh"
-                }
-                style={{
-                  opacity: refreshing ? 1 : Math.min(1, pull / 35),
-                  transform:
-                    "translate(-50%, " + (refreshing ? 16 : pull - 48) + "px)",
-                  transition: pull
-                    ? "none"
-                    : "transform .22s ease-out,opacity .18s",
-                }}
-              >
-                <RefreshCw
-                  size={21}
-                  className={refreshing ? "spin" : ""}
-                  style={{ transform: "rotate(" + pull * 4 + "deg)" }}
-                />
-              </div>
-            )}
+            {home && <PullIndicator ref={indicator} refreshing={refreshing} />}
             <header>
               <span>
                 <Clapperboard />
@@ -591,10 +614,17 @@ function Cinema() {
                 {hero ? (
                   <section
                     className="hero"
-                    onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+                    onTouchStart={(e) =>
+                      (touch.current = {
+                        x: e.touches[0].clientX,
+                        y: e.touches[0].clientY,
+                      })
+                    }
                     onTouchEnd={(e) => {
-                      const delta = touch.current - e.changedTouches[0].clientX;
-                      if (Math.abs(delta) > 50)
+                      const delta =
+                        touch.current.x - e.changedTouches[0].clientX;
+                      const dy = touch.current.y - e.changedTouches[0].clientY;
+                      if (Math.abs(delta) > Math.max(50, Math.abs(dy)))
                         show(
                           (slide + Math.sign(delta) + featured.length) %
                             featured.length,
@@ -711,7 +741,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.6"}
+                  {import.meta.env.VITE_VERSION || "1.0.7"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>

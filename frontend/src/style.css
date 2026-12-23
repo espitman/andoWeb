@@ -258,6 +258,10 @@ h2 button {
   padding: 0 var(--gap);
   scroll-padding: var(--gap);
 }
+.discover .strip {
+  scroll-snap-type: none;
+  overscroll-behavior-x: contain;
+}
 .grid {
   grid-template-columns: repeat(auto-fill, minmax(min(150px, 43%), 1fr));
   row-gap: 25px;
@@ -290,10 +294,9 @@ h2 button {
   left: 8px;
   top: 8px;
   font-size: 11px;
-  background: #0b0c11bf;
+  background: #0b0c11df;
   padding: 4px 7px;
   border-radius: 8px;
-  backdrop-filter: blur(10px);
 }
 .poster b {
   display: block;
@@ -315,8 +318,7 @@ nav {
   right: 0;
   justify-content: space-around;
   height: 74px;
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: blur(22px);
+  background: var(--bg);
   border-top: 1px solid #8882;
 }
 nav button,
@@ -412,7 +414,6 @@ article > img {
   text-align: center;
 }
 .shimmer,
-.art:has(img:not([src])),
 .hero:has(img:not([src])) {
   border-radius: 16px;
   background: linear-gradient(

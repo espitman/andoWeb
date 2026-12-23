@@ -305,6 +305,30 @@ function PullIndicator({
   );
 }
 type CinemaPage = Title | Actor | { media_type: "shelf"; id: number };
+// Measure only when layout changes. The scroll timeline drives every frame.
+function trackTitle(label: HTMLDivElement | null) {
+  if (!label) return;
+  const page = label.closest("main")!;
+  const heading = page.querySelector("h1")!;
+  const content = page.querySelector<HTMLElement>(".detailContent")!;
+  const resize = new ResizeObserver(() => {
+    if (!heading.offsetWidth) return;
+    const style = label.style;
+    style.setProperty(
+      "--start-x",
+      content.offsetLeft + heading.offsetLeft + "px",
+    );
+    style.setProperty("--start-y", heading.offsetTop + "px");
+    style.setProperty("--start-width", getComputedStyle(heading).width);
+    style.setProperty(
+      "--title-scale",
+      String(17 / parseFloat(getComputedStyle(heading).fontSize)),
+    );
+  });
+  for (const node of [page, content, heading, heading.parentElement!])
+    resize.observe(node);
+  return () => resize.disconnect();
+}
 function Cinema() {
   const [tab, go] = useState(0),
     [filter, choose] = useState(0),
@@ -756,7 +780,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.11"}
+                  {import.meta.env.VITE_VERSION || "1.0.12"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>
@@ -849,6 +873,13 @@ function Cinema() {
                   <Art t={active} wide headerImage="--backdrop" />
                 </div>
                 <div className="posterTrack">
+                  <div
+                    ref={trackTitle}
+                    className="movingTitle"
+                    aria-hidden="true"
+                  >
+                    {name(active)}
+                  </div>
                   <div className="cover">
                     <Art
                       t={active}

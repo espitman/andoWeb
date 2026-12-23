@@ -753,6 +753,29 @@ main.detail:not(.profile) {
   width: var(--poster-width);
   aspect-ratio: 2 / 3;
 }
+.movingTitle {
+  display: none;
+}
+@keyframes dockTitle {
+  from {
+    transform: translate(var(--start-x), var(--start-y));
+    width: var(--start-width);
+  }
+  to {
+    transform: translate(calc(var(--gap) + 108px), 10px)
+      scale(var(--title-scale));
+    width: calc((100% - var(--gap) * 2 - 108px) / var(--title-scale));
+    color: white;
+    text-shadow: 0 1px 5px #000;
+  }
+}
+@keyframes singleLine {
+  42%,
+  to {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
 @keyframes dockPoster {
   to {
     transform: translateX(calc(56px - max(0px, (100vw - 900px) / 2)))
@@ -764,8 +787,41 @@ main.detail:not(.profile) {
   @media (prefers-reduced-motion: no-preference) {
     .posterTrack {
       position: sticky;
+      overflow-x: clip;
       top: 10px;
       z-index: 4;
+    }
+    .detail .posterTrack .movingTitle {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      margin: 0;
+      font-weight: 750;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      transform-origin: top left;
+      overflow: hidden;
+      animation:
+        dockTitle linear both,
+        singleLine steps(1, end) both;
+      animation-timeline: scroll(nearest block);
+      animation-range: max(0px, var(--dock-at) - 200px) var(--dock-at);
+    }
+    .miniInfo > div {
+      animation: revealTitle linear both;
+      animation-timeline: scroll(nearest block);
+      animation-range: calc(var(--dock-at) - 4px) calc(var(--dock-at) + 10px);
+    }
+    .detailContent .identity h1,
+    .miniInfo strong {
+      opacity: 0;
+    }
+    .detailContent .identity .kind {
+      animation: revealTitle linear reverse both;
+      animation-timeline: scroll(nearest block);
+      animation-range: max(0px, var(--dock-at) - 200px)
+        calc(var(--dock-at) - 140px);
     }
     .posterTrack .cover {
       animation: dockPoster linear both;
@@ -773,9 +829,11 @@ main.detail:not(.profile) {
       animation-range: max(0px, var(--dock-at) - 200px) var(--dock-at);
     }
     @media (min-width: 900px) {
+      .detail .posterTrack .movingTitle,
       .posterTrack .cover {
         /* Clear the title before the poster reaches the bar on wide screens. */
-        animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
+        animation-timing-function:
+          cubic-bezier(0.2, 0.8, 0.4, 1), steps(1, end);
       }
     }
     .miniPoster {
@@ -819,7 +877,8 @@ main.detail:not(.profile) {
   letter-spacing: 2px;
   color: var(--accent);
 }
-.detail h1 {
+.detail h1,
+.detail .movingTitle {
   font-size: clamp(26px, 4vw, 48px);
   overflow-wrap: anywhere;
   margin: 8px 0 12px;

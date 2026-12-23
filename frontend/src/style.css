@@ -757,10 +757,6 @@ main.detail {
   display: none;
 }
 @keyframes dockTitle {
-  from {
-    transform: translate(var(--start-x), var(--start-y));
-    width: var(--start-width);
-  }
   to {
     transform: translate(calc(var(--gap) + 108px), 10px)
       scale(var(--title-scale));
@@ -800,6 +796,9 @@ main.detail {
       font-weight: 750;
       line-height: 1.08;
       letter-spacing: -0.04em;
+      /* A short or loading page has no active scroll timeline. */
+      transform: translate(var(--start-x), var(--start-y));
+      width: var(--start-width);
       transform-origin: top left;
       overflow: hidden;
       animation:
@@ -841,6 +840,7 @@ main.detail {
       visibility: hidden;
     }
     .compactTitle {
+      opacity: 0;
       animation-range: calc(var(--dock-at) - 95px) var(--dock-at);
     }
   }

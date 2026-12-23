@@ -49,7 +49,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.14";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.15";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [Compass, Search, Bookmark, Settings2];
@@ -418,7 +418,7 @@ function trackTitle(label: HTMLDivElement | null) {
   const page = label.closest("main")!;
   const heading = page.querySelector("h1")!;
   const content = page.querySelector<HTMLElement>(".detailContent")!;
-  const resize = new ResizeObserver(() => {
+  const measure = () => {
     if (!heading.offsetWidth) return;
     const style = label.style;
     style.setProperty(
@@ -431,7 +431,9 @@ function trackTitle(label: HTMLDivElement | null) {
       "--title-scale",
       String(17 / parseFloat(getComputedStyle(heading).fontSize)),
     );
-  });
+  };
+  measure();
+  const resize = new ResizeObserver(measure);
   for (const node of [page, content, heading, heading.parentElement!])
     resize.observe(node);
   return () => resize.disconnect();

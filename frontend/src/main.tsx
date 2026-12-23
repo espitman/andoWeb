@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { Details } from "./Details";
+import { RefreshCw } from "lucide-react";
 import { flushSync } from "react-dom";
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -66,17 +68,19 @@ function useFeed(path: string, retry: number) {
   useEffect(() => {
     if (!path) return;
     const c = new AbortController();
-    set({ items: [], loading: true });
+    const keep = !path.includes("?");
+    set((old) => ({ items: keep ? old.items : [], loading: true }));
+    const fail = () => set((old) => ({ items: old.items, error: true }));
     const limit = setTimeout(() => {
       c.abort();
-      set({ items: [], error: true });
+      fail();
     }, 15000);
     const timer = setTimeout(
       () =>
         titles(path, c.signal)
           .then((items) => set({ items }))
           .catch(() => {
-            if (!c.signal.aborted) set({ items: [], error: true });
+            if (!c.signal.aborted) fail();
           })
           .finally(() => clearTimeout(limit)),
       path.includes("?") ? 350 : 0,
@@ -255,6 +259,22 @@ function Cinema() {
     useFeed(paths[2], retry),
     useFeed(paths[3], retry),
   ];
+  const home = tab === 0 && more === undefined && !active && !update;
+  const gesture = useRef<{ x: number; y: number } | null>(null);
+  const [pull, setPull] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const loading = feeds.some((f) => f.loading);
+  function reloadHome() {
+    if (!home || refreshing) return;
+    show(0);
+    setRefreshing(true);
+    refresh((n) => n + 1);
+  }
+  useEffect(() => {
+    if (!refreshing || loading) return;
+    const hide = setTimeout(() => setRefreshing(false), 450);
+    return () => clearTimeout(hide);
+  }, [loading, refreshing]);
   const results = useFeed(
     tab === 1 && query.trim()
       ? "search/multi?query=" + encodeURIComponent(query.trim())
@@ -285,6 +305,11 @@ function Cinema() {
     document.title = active ? name(active) + " · CineTrack" : "CineTrack";
   }, [active]);
   function transitionTo(t?: Title, element?: HTMLElement) {
+    if (active && t) {
+      source.current = null;
+      setActive(t);
+      return;
+    }
     if (element) source.current = element.querySelector(".art img");
     const img = source.current;
     if (
@@ -371,14 +396,14 @@ function Cinema() {
     );
   }
   function feed(f: ReturnType<typeof useFeed>, row = false) {
-    if (f.error)
+    if (f.error && !f.items.length)
       return (
         <div className="empty">
           Couldn’t load titles.{" "}
           <button onClick={() => refresh(retry + 1)}>Try again</button>
         </div>
       );
-    if (f.loading) return <PosterSkeletons row={row} />;
+    if (f.loading && !f.items.length) return <PosterSkeletons row={row} />;
     return f.items.length ? (
       grid(f.items, row)
     ) : (
@@ -409,10 +434,71 @@ function Cinema() {
       <Page pageContent={false}>
         <div className={light ? "shell light" : "shell"}>
           <main
+            onTouchStart={(e) => {
+              const point = e.touches[0];
+              gesture.current =
+                home &&
+                !refreshing &&
+                e.currentTarget.scrollTop <= 0 &&
+                e.touches.length === 1
+                  ? { x: point.clientX, y: point.clientY }
+                  : null;
+            }}
+            onTouchMove={(e) => {
+              const start = gesture.current;
+              if (!start) return;
+              const dx = e.touches[0].clientX - start.x,
+                dy = e.touches[0].clientY - start.y;
+              if (
+                e.touches.length !== 1 ||
+                dy < 0 ||
+                e.currentTarget.scrollTop > 0 ||
+                Math.abs(dx) > Math.max(8, dy)
+              ) {
+                gesture.current = null;
+                setPull(0);
+                return;
+              }
+              setPull(Math.min(96, dy * 0.65));
+            }}
+            onTouchCancel={() => {
+              gesture.current = null;
+              setPull(0);
+            }}
+            onTouchEnd={() => {
+              if (gesture.current && pull >= 62) reloadHome();
+              gesture.current = null;
+              setPull(0);
+            }}
             hidden={!!active}
             key={tab + "-" + more}
             inert={!!(active || update)}
           >
+            {home && (
+              <div
+                className="pull"
+                role="status"
+                style={{
+                  height: refreshing ? 54 : pull,
+                  transition: pull ? "none" : "height .25s",
+                }}
+              >
+                {(pull > 0 || refreshing) && (
+                  <>
+                    <RefreshCw
+                      size={18}
+                      className={refreshing ? "spin" : ""}
+                      style={{ transform: "rotate(" + pull * 4 + "deg)" }}
+                    />
+                    {refreshing
+                      ? "Refreshing…"
+                      : pull >= 62
+                        ? "Release to refresh"
+                        : "Pull to refresh"}
+                  </>
+                )}
+              </div>
+            )}
             <header>
               <span>
                 <Clapperboard />
@@ -440,10 +526,26 @@ function Cinema() {
               </>
             ) : tab === 0 ? (
               <>
-                {chips(["All", "Movies", "TV series"], filter, (i) => {
-                  choose(i);
-                  show(0);
-                })}
+                <div className="filters">
+                  {chips(["All", "Movies", "TV series"], filter, (i) => {
+                    choose(i);
+                    show(0);
+                  })}
+                  <button
+                    className="reload"
+                    aria-label="Refresh titles"
+                    disabled={refreshing}
+                    onClick={reloadHome}
+                  >
+                    <RefreshCw size={17} className={refreshing ? "spin" : ""} />
+                  </button>
+                </div>
+                {feeds.some((f) => f.error && f.items.length > 0) && (
+                  <div className="stale">
+                    Some titles couldn’t be updated.{" "}
+                    <button onClick={reloadHome}>Retry</button>
+                  </div>
+                )}
                 {hero ? (
                   <section
                     className="hero"
@@ -567,7 +669,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.2"}
+                  {import.meta.env.VITE_VERSION || "1.0.3"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>
@@ -597,6 +699,7 @@ function Cinema() {
           </nav>
           {active && (
             <main
+              key={key(active)}
               className="detail"
               inert={!!update}
               aria-label="Title details"
@@ -643,32 +746,11 @@ function Cinema() {
                     </button>
                   ))}
                 </div>
-                <h2>Overview</h2>
-                <p>{active.overview || "No synopsis available."}</p>
-                <dl>
-                  {(active.release_date || active.first_air_date) && (
-                    <>
-                      <dt>
-                        {active.media_type === "tv"
-                          ? "First aired"
-                          : "Release date"}
-                      </dt>
-                      <dd>
-                        {new Date(
-                          (active.release_date || active.first_air_date) +
-                            "T00:00:00",
-                        ).toLocaleDateString("en-US", { dateStyle: "long" })}
-                      </dd>
-                    </>
-                  )}
-                  <dt>Genres</dt>
-                  <dd>
-                    {active.genre_ids
-                      ?.map((id) => genres[id])
-                      .filter(Boolean)
-                      .join(", ") || "Unavailable"}
-                  </dd>
-                </dl>
+                <Details
+                  key={key(active)}
+                  t={active}
+                  related={(items) => grid(items, true)}
+                />
               </div>
             </main>
           )}

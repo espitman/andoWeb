@@ -1,4 +1,4 @@
-const base = "https://andoweb-media.sibitv-tmdb-gateway.workers.dev";
+export const base = "https://andoweb-media.sibitv-tmdb-gateway.workers.dev";
 export type Title = {
   id: number;
   media_type: "movie" | "tv";
@@ -23,7 +23,7 @@ export const image = (t: Title, wide = false) =>
 export async function titles(path: string, signal: AbortSignal) {
   const r = await fetch(
     base + "/tm/" + path + (path.includes("?") ? "&" : "?") + "language=en-US",
-    { signal },
+    { signal, cache: "no-store" },
   );
   if (!r.ok) throw Error("Unavailable");
   const data = await r.json();

@@ -733,7 +733,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.8"}
+                  {import.meta.env.VITE_VERSION || "1.0.9"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>
@@ -802,8 +802,10 @@ function Cinema() {
                 inert={!!update}
                 aria-label="Title details"
               >
-                <div className="scene">
-                  <Art t={active} wide />
+                <div className="titleBar">
+                  <div className="compactTitle" aria-hidden="true">
+                    {name(active)}
+                  </div>
                   <button
                     className="back"
                     aria-label="Back"
@@ -811,6 +813,9 @@ function Cinema() {
                   >
                     <ArrowLeft />
                   </button>
+                </div>
+                <div className="scene">
+                  <Art t={active} wide />
                 </div>
                 <div className="detailContent">
                   <div className="identity">

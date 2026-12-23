@@ -602,8 +602,64 @@ main.detail {
   background: var(--bg);
   animation: none;
 }
+main.detail:not(.profile) {
+  --scene-height: clamp(245px, 39vh, 540px);
+  --bar-height: 64px;
+  scroll-padding-top: var(--bar-height);
+}
+.titleBar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: var(--bar-height);
+  margin-bottom: calc(-1 * var(--bar-height));
+}
+.detail .titleBar .back {
+  position: absolute;
+  top: 10px;
+}
+.compactTitle {
+  padding: 0 var(--gap) 0 calc(var(--gap) + 56px);
+  line-height: var(--bar-height);
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 1px #8883;
+}
+@keyframes revealTitle {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes scrollBackdrop {
+  to {
+    transform: translateY(28%);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .compactTitle {
+    animation: revealTitle linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: calc(var(--scene-height) - 190px)
+      calc(var(--scene-height) - 124px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .scene img {
+      animation: scrollBackdrop linear both;
+      animation-timeline: scroll(nearest block);
+      animation-range: 0px var(--scene-height);
+    }
+  }
+}
 .scene {
-  height: clamp(245px, 39vh, 540px);
+  overflow: clip;
+  height: var(--scene-height);
   position: relative;
   background: var(--card);
 }
@@ -901,7 +957,7 @@ main.detail {
 .transition-source .cover img {
   view-transition-name: none;
 }
-.detail .back {
+.profile .back {
   position: fixed;
   z-index: 3;
 }

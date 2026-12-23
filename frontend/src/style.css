@@ -1361,3 +1361,8 @@ main.shelf {
     --card-size: min(31.5vw, 322px);
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .awaitingEntrance:not(:focus-within) {
+    opacity: 0;
+  }
+}

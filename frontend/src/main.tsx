@@ -53,7 +53,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.20";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.21";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [House, Search, Bookmark, Settings2];
@@ -217,6 +217,50 @@ function Art({
       }
     />
   );
+}
+// Reveal each Discover card once, including cards reached by swiping sideways.
+const shelfEntrance = new IntersectionObserver(
+  (entries) => {
+    const delays = new Map<Element, number>();
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      shelfEntrance.unobserve(target);
+      target.classList.remove("awaitingEntrance");
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) continue;
+      const row = target.parentElement!;
+      const delay = delays.get(row) ?? 0;
+      delays.set(row, Math.min(210, delay + 70));
+      target.animate(
+        [
+          { opacity: 0, transform: "translateY(16px) scale(.96)" },
+          { opacity: 1, transform: "none" },
+        ],
+        {
+          duration: 420,
+          delay,
+          easing: "cubic-bezier(.22,.75,.3,1)",
+          fill: "backwards",
+        },
+      );
+    }
+  },
+  { rootMargin: "0px 0px -70px 0px" },
+);
+
+function observeShelf(section: HTMLElement | null) {
+  if (!section || matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return;
+  const cards = Array.from(section.querySelectorAll("h2, .strip .poster"));
+  for (const card of cards) {
+    card.classList.add("awaitingEntrance");
+    shelfEntrance.observe(card);
+  }
+  return () => {
+    for (const card of cards) {
+      shelfEntrance.unobserve(card);
+      card.classList.remove("awaitingEntrance");
+    }
+  };
 }
 function PosterSkeletons({ row }: { row: boolean }) {
   return (
@@ -1055,7 +1099,10 @@ function Cinema() {
                   <HeroSkeleton />
                 ) : null}
                 {indices.map((i) => (
-                  <section key={i}>
+                  <section
+                    key={i}
+                    ref={feeds[i].items.length ? observeShelf : undefined}
+                  >
                     <h2>
                       {shelves[i]}
                       <button

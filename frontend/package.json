@@ -1,6 +1,6 @@
 {
   "name": "cinetrack",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,8 @@
     "framework7-react": "9.4.0",
     "lucide-react": "0.468.0",
     "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react-dom": "19.2.0",
+    "swiper": "12.2.0"
   },
   "devDependencies": {
     "@types/react": "19.2.0",

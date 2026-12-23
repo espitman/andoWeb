@@ -30,6 +30,9 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { base, Title, key, name, year, image, titles, genres } from "./api";
+import { Swiper, SwiperSlide } from "swiper/react";
+import type { Swiper as SwiperInstance } from "swiper";
+import "swiper/css";
 import "./style.css";
 
 Framework7.use(Framework7React);
@@ -49,7 +52,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.16";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.17";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [Compass, Search, Bookmark, Settings2];
@@ -59,6 +62,7 @@ const shelves = [
   "Popular series",
   "Top rated movies",
   "Top rated series",
+  "Featured titles",
 ];
 const paths = [
   "movie/popular",
@@ -239,6 +243,162 @@ function PosterSkeletons({ row }: { row: boolean }) {
     </div>
   );
 }
+function Featured({
+  items,
+  running,
+  select,
+  saved,
+  toggle,
+  all,
+}: {
+  items: Title[];
+  running: boolean;
+  select: (t: Title, el: HTMLElement) => void;
+  saved: (t: Title) => boolean;
+  toggle: (t: Title) => void;
+  all: () => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const slider = useRef<SwiperInstance | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const current = items[index] || items[0];
+  const loop = items.length >= 6;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => {
+    if (!running || reduced || items.length < 2) return;
+    const node = section.current!;
+    let visible = false;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.intersectionRatio >= 0.35;
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(node);
+    const timer = setInterval(() => {
+      const sw = slider.current;
+      if (
+        visible &&
+        !document.hidden &&
+        sw &&
+        !sw.destroyed &&
+        !sw.animating &&
+        !node.matches(":active") &&
+        !node.querySelector(":focus-visible")
+      )
+        sw.slideNext();
+    }, 5500);
+    return () => {
+      clearInterval(timer);
+      observer.disconnect();
+    };
+  }, [running, reduced, items.length, index]);
+  function jump(i: number) {
+    const sw = slider.current;
+    if (!sw || sw.animating) return;
+    if (loop) sw.slideToLoop(i);
+    else sw.slideTo(i);
+  }
+  return (
+    <section
+      className="hero"
+      aria-label="Featured titles"
+      aria-roledescription="carousel"
+      ref={section}
+    >
+      <Swiper
+        centeredSlides
+        slidesPerView={1.59}
+        breakpoints={{
+          540: { slidesPerView: 2.25 },
+          850: { slidesPerView: 2.95 },
+        }}
+        speed={reduced ? 0 : 450}
+        loop={loop}
+        rewind={!loop}
+        onSwiper={(s) => {
+          slider.current = s;
+        }}
+        onRealIndexChange={(s) => setIndex(s.realIndex)}
+      >
+        {items.map((t, i) => (
+          <SwiperSlide key={key(t)}>
+            <div className="featureFrame">
+              <button
+                className="art"
+                aria-label={"Open " + name(t)}
+                onClick={(e) =>
+                  i === index
+                    ? select(t, e.currentTarget.parentElement!)
+                    : jump(i)
+                }
+              >
+                <Art t={t} />
+                <span>
+                  {t.media_type === "tv" ? "Featured series" : "Featured movie"}
+                </span>
+              </button>
+              {i === index && (
+                <button
+                  className="saveFeature"
+                  aria-label="Toggle watchlist"
+                  aria-pressed={saved(t)}
+                  onClick={() => toggle(t)}
+                >
+                  {saved(t) ? <Check size={18} /> : <Plus size={18} />}
+                </button>
+              )}
+            </div>
+          </SwiperSlide>
+        ))}
+      </Swiper>
+      <button
+        className="featureInfo"
+        key={key(current)}
+        onClick={() => {
+          const card = section.current?.querySelector<HTMLElement>(
+            ".swiper-slide-active",
+          );
+          if (card) select(current, card);
+        }}
+      >
+        <h1>{name(current)}</h1>
+        <small>
+          {current.genre_ids
+            ?.map((id) => genres[id])
+            .filter(Boolean)
+            .slice(0, 3)
+            .join(" · ") ||
+            (current.media_type === "tv" ? "TV Series" : "Movie")}
+        </small>
+        <span>
+          <Rating t={current} /> / 10 <b>{year(current)}</b>
+          {current.media_type === "tv" ? "TV Series" : "Movie"}
+        </span>
+      </button>
+      <div className="filmstrip">
+        {items.map((t, i) => (
+          <button
+            key={key(t)}
+            aria-label={"Show " + name(t)}
+            aria-pressed={i === index}
+            onClick={() => jump(i)}
+          >
+            <img
+              alt=""
+              decoding="async"
+              src={image(t).replace("/w500/", "/w185/")}
+            />
+          </button>
+        ))}
+        <button className="featureAll" onClick={all}>
+          <ArrowRight size={17} />
+          All
+        </button>
+      </div>
+    </section>
+  );
+}
 function HeroSkeleton() {
   return (
     <section
@@ -246,23 +406,17 @@ function HeroSkeleton() {
       aria-label="Loading featured titles"
       aria-busy="true"
     >
-      <div className="copy" aria-hidden="true">
-        <small>
-          <span className="shimmer line" />
-        </small>
-        <h1>
-          <span className="shimmer line" />
-        </h1>
-        <div className="meta">
-          <span className="shimmer line" />
-        </div>
-        <div className="actions">
-          <span className="button shimmer" />
-          <span className="round shimmer" />
-        </div>
+      <div className="featurePlaceholder">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="shimmer" />
+        ))}
       </div>
-      <div className="dots" aria-hidden="true">
-        {Array.from({ length: 5 }, (_, i) => (
+      <div className="featureInfo">
+        <div className="shimmer line" />
+        <div className="shimmer line" />
+      </div>
+      <div className="filmstrip">
+        {Array.from({ length: 7 }, (_, i) => (
           <span className="shimmer" key={i} />
         ))}
       </div>
@@ -533,8 +687,7 @@ function Cinema() {
         (history.state?.cineTitle ? [history.state.cineTitle] : []),
     ),
     [retry, refresh] = useState(0),
-    [group, select] = useState(0),
-    [slide, show] = useState(0);
+    [group, select] = useState(0);
   const [update, setUpdate] = useState<Update>();
   const [library, save] = useState<Title[][]>(() =>
     JSON.parse(localStorage.getItem("library") || "[[],[],[]]"),
@@ -566,7 +719,7 @@ function Cinema() {
   const loading = feeds.some((f) => f.loading);
   function reloadHome() {
     if (!home || refreshing) return;
-    show(0);
+
     setRefreshing(true);
     refresh((n) => n + 1);
   }
@@ -582,13 +735,19 @@ function Cinema() {
     retry,
   );
   const indices = filter === 1 ? [0, 2] : filter === 2 ? [1, 3] : [0, 1, 2, 3];
-  const featured = feeds[indices[0]].items
-    .filter((t) => t.backdrop_path)
-    .slice(0, 5);
-  const hero = featured[slide] || featured[0];
+  const picks =
+    filter === 0
+      ? Array.from(
+          { length: Math.max(feeds[0].items.length, feeds[1].items.length) },
+          (_, i) => [feeds[0].items[i], feeds[1].items[i]],
+        )
+          .flat()
+          .filter(Boolean)
+      : feeds[indices[0]].items;
+  const featured = picks.slice(0, 6);
   // Keep the previous detail DOM mounted so both scroll axes survive Back.
   const sources = useRef<(HTMLImageElement | null)[]>([]);
-  const touch = useRef({ x: 0, y: 0 });
+
   const moving = useRef(false);
   function open(t?: CinemaPage, element?: HTMLElement) {
     if (moving.current) return;
@@ -868,7 +1027,6 @@ function Cinema() {
                 <div className="filters">
                   {chips(["All", "Movies", "TV series"], filter, (i) => {
                     choose(i);
-                    show(0);
                   })}
                 </div>
                 {feeds.some((f) => f.error && f.items.length > 0) && (
@@ -877,61 +1035,16 @@ function Cinema() {
                     <button onClick={reloadHome}>Retry</button>
                   </div>
                 )}
-                {hero ? (
-                  <section
-                    className="hero"
-                    onTouchStart={(e) =>
-                      (touch.current = {
-                        x: e.touches[0].clientX,
-                        y: e.touches[0].clientY,
-                      })
-                    }
-                    onTouchEnd={(e) => {
-                      const delta =
-                        touch.current.x - e.changedTouches[0].clientX;
-                      const dy = touch.current.y - e.changedTouches[0].clientY;
-                      if (Math.abs(delta) > Math.max(50, Math.abs(dy)))
-                        show(
-                          (slide + Math.sign(delta) + featured.length) %
-                            featured.length,
-                        );
-                    }}
-                  >
-                    <Art key={key(hero)} t={hero} wide />
-                    <div className="copy">
-                      <small>FEATURED TODAY</small>
-                      <h1>{name(hero)}</h1>
-                      <Meta t={hero} />
-                      <div className="actions">
-                        <Button
-                          fill
-                          onClick={(e) => {
-                            e.preventDefault();
-                            open(hero, e.currentTarget.closest(".hero")!);
-                          }}
-                        >
-                          View details <ArrowRight size={17} />
-                        </Button>
-                        <button
-                          aria-label="Toggle watchlist"
-                          aria-pressed={has(hero)}
-                          onClick={() => toggle(hero)}
-                        >
-                          {has(hero) ? <Check /> : <Plus />}
-                        </button>
-                      </div>
-                    </div>
-                    <div className="dots">
-                      {featured.map((t, i) => (
-                        <button
-                          aria-label={name(t)}
-                          key={key(t)}
-                          aria-pressed={slide === i}
-                          onClick={() => show(i)}
-                        />
-                      ))}
-                    </div>
-                  </section>
+                {featured.length ? (
+                  <Featured
+                    key={featured.map(key).join(",")}
+                    items={featured}
+                    running={home && !refreshing}
+                    select={open}
+                    saved={has}
+                    toggle={toggle}
+                    all={() => open({ media_type: "shelf", id: 4 })}
+                  />
                 ) : feeds[indices[0]].loading ? (
                   <HeroSkeleton />
                 ) : null}
@@ -1048,7 +1161,7 @@ function Cinema() {
                   </button>
                   <h1>{shelves[active.id]}</h1>
                 </header>
-                {feed(feeds[active.id])}
+                {active.id === 4 ? grid(picks) : feed(feeds[active.id])}
               </main>
             ) : active.media_type === "person" ? (
               <main

@@ -55,13 +55,10 @@ header span,
 nav,
 .meta,
 .rating,
-.actions,
-.actions button,
 h2,
 h2 button,
 .choices,
-.setting,
-.dots {
+.setting {
   display: flex;
   align-items: center;
 }
@@ -116,58 +113,12 @@ header button svg:first-child {
   background: var(--accent);
   color: var(--bg);
 }
-.hero {
-  border-radius: 24px;
-  overflow: hidden;
-  position: relative;
-  isolation: isolate;
-  background: #222833;
-  height: clamp(345px, 42vw, 490px);
-  color: white;
-  display: flex;
-  align-items: end;
-  touch-action: pan-y;
-}
-.hero img,
-.hero:after {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: -2;
-}
-.hero img {
-  animation: cinema 0.75s ease-out;
-}
-.hero:after {
-  content: "";
-  background:
-    linear-gradient(0deg, #070910fc, transparent 85%),
-    linear-gradient(90deg, #090b10bc, transparent 85%);
-  z-index: -1;
-}
-.copy {
-  padding: clamp(21px, 3vw, 54px);
-  max-width: 740px;
-}
-.copy small {
-  color: #beff5b;
-  font-weight: 800;
-  letter-spacing: 2px;
-  font-size: 10px;
-}
 h1,
 h2 {
   font-weight: 750;
   line-height: 1.08;
   letter-spacing: -0.04em;
   margin: 10px 0 17px;
-}
-.copy h1 {
-  font-size: clamp(32px, 5vw, 68px);
-  margin: 7px 0 12px;
-  text-wrap: balance;
 }
 .meta {
   gap: 12px;
@@ -183,10 +134,6 @@ h2 {
 .rating svg {
   color: #ffce55;
 }
-.actions {
-  gap: 10px;
-  margin-top: 22px;
-}
 .shell .button {
   border-radius: 24px;
   height: 44px;
@@ -199,40 +146,6 @@ h2 {
 .shell .button-fill {
   background: #beff5b;
   color: #101407;
-}
-.actions .button {
-  padding: 0 20px;
-  width: auto;
-  gap: 12px;
-}
-.actions button {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  justify-content: center;
-  background: #ffffff25;
-  backdrop-filter: blur(14px);
-}
-.dots {
-  position: absolute;
-  right: 20px;
-  bottom: 32px;
-}
-.dots button {
-  padding: 10px 3px;
-}
-.dots button:after {
-  content: "";
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 12px;
-  background: #ffffff66;
-  transition: width 0.35s;
-}
-.dots button[aria-pressed="true"]:after {
-  background: #beff5b;
-  width: 21px;
 }
 h2 {
   font-size: 22px;
@@ -413,8 +326,7 @@ article > img {
   padding: 40px 10px;
   text-align: center;
 }
-.shimmer,
-.hero:has(img:not([src])) {
+.shimmer {
   border-radius: 16px;
   background: linear-gradient(
     100deg,
@@ -430,14 +342,6 @@ progress {
   accent-color: var(--accent);
 }
 @media (max-width: 600px) {
-  .hero:after {
-    background: linear-gradient(
-      0deg,
-      #070910fc 3%,
-      #080b1299 44%,
-      transparent 90%
-    );
-  }
   .overlay {
     align-items: end;
   }
@@ -447,14 +351,8 @@ progress {
   .chips button {
     padding: 8px 13px;
   }
-  .dots {
-    right: 12px;
-  }
   .body {
     padding: 20px;
-  }
-  .copy {
-    padding-right: 14px;
   }
 }
 @media (min-width: 850px) {
@@ -478,30 +376,11 @@ progress {
   main {
     padding-bottom: 50px;
   }
-  .hero img {
-    width: 78%;
-    left: auto;
-    mask-image: linear-gradient(90deg, transparent, #000 38%);
-  }
-  .hero {
-    background: #11151e;
-  }
-  .hero:after {
-    background:
-      linear-gradient(90deg, #10141dfa, transparent 85%),
-      linear-gradient(0deg, #08091088, transparent);
-  }
 }
 @keyframes enter {
   from {
     opacity: 0;
     transform: translateY(12px);
-  }
-}
-@keyframes cinema {
-  from {
-    opacity: 0.3;
-    transform: scale(1.08);
   }
 }
 @keyframes shine {
@@ -556,9 +435,6 @@ progress {
 .shell .close {
   width: 40px;
 }
-.shell .actions button {
-  width: 44px;
-}
 .shell .setting {
   width: 100%;
 }
@@ -568,18 +444,6 @@ progress {
 .shell h2 button {
   white-space: nowrap;
 }
-.shell .hero img {
-  z-index: 0;
-}
-.shell .hero:after {
-  z-index: 1;
-  pointer-events: none;
-}
-.copy,
-.dots {
-  z-index: 2;
-}
-
 .shell .body {
   animation: enter 0.35s ease-out;
 }
@@ -596,24 +460,6 @@ progress {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-}
-.hero.pending {
-  background: var(--card);
-}
-.hero.pending:after {
-  background: linear-gradient(100deg, transparent, #8881, transparent);
-  background-size: 200%;
-  animation: shine 1.6s infinite;
-}
-.shell .hero .copy {
-  animation: enter 0.35s ease-out;
-}
-.shell .hero img:not([src]) {
-  opacity: 0;
-}
-.shell .hero img[src] {
-  opacity: 1;
-  transition: opacity 0.4s;
 }
 .shell [hidden] {
   display: none !important;
@@ -955,40 +801,6 @@ main.detail {
 .placeholder small .line {
   width: 53%;
 }
-.pending .copy {
-  width: 100%;
-}
-.pending small .line {
-  width: 112px;
-}
-.pending h1 .line {
-  width: 85%;
-}
-.pending .meta {
-  height: 1.45em;
-}
-.pending .meta .line {
-  width: min(230px, 80%);
-}
-.pending .shimmer {
-  background-image: linear-gradient(100deg, #8883 30%, #aaa5 50%, #8883 70%);
-}
-.pending .actions .button {
-  width: 149px;
-}
-.pending .round {
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
-}
-.pending .dots span {
-  width: 6px;
-  height: 6px;
-  margin: 10px 3px;
-}
-.pending .dots span:first-child {
-  width: 21px;
-}
 .scene img:not([src]),
 .cover img:not([src]),
 .art img:not([src]) {
@@ -1322,4 +1134,192 @@ main.shelf {
     #8883;
   background-size: 250% 100%;
   animation: shine 1.4s linear infinite;
+}
+.hero {
+  --card-size: 59.5vw;
+  margin: 0 calc(-1 * var(--gap));
+  text-align: center;
+  position: relative;
+  isolation: isolate;
+}
+.hero:before {
+  content: "";
+  position: absolute;
+  inset: 0 0 14%;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent 72%
+  );
+}
+.hero .swiper {
+  max-width: 1020px;
+  touch-action: pan-y;
+}
+.featureFrame,
+.featurePlaceholder > div {
+  width: var(--card-size);
+  aspect-ratio: 2/3;
+  position: relative;
+  margin: auto;
+  transform: scale(0.88);
+  opacity: 0.43;
+  transition:
+    opacity 0.42s,
+    transform 0.45s cubic-bezier(0.22, 0.75, 0.3, 1);
+}
+.swiper-slide-active .featureFrame,
+.featurePlaceholder > div:nth-child(2) {
+  transform: none;
+  opacity: 1;
+}
+.hero .art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: clamp(18px, 5vw, 26px);
+}
+.featureFrame .art span,
+.hero .saveFeature {
+  position: absolute;
+  top: 10px;
+  background: #07080bbf;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+}
+.featureFrame .art span {
+  left: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+}
+.hero .saveFeature {
+  right: 10px;
+  width: 34px;
+  height: 34px;
+}
+.saveFeature[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--bg);
+}
+.hero .featureInfo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 111px;
+  padding: 0 var(--gap);
+  animation: enter 0.32s ease-out;
+}
+.featureInfo h1 {
+  font-size: clamp(21px, 5.6vw, 28px);
+  margin: 0;
+  line-height: 1.28;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.featureInfo small {
+  font-size: 14px;
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.featureInfo > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sub);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.featureInfo b {
+  margin: 0 9px;
+  font-weight: 500;
+  font-size: 14px;
+}
+.featureInfo .rating {
+  color: var(--ink);
+  font-size: 15px;
+}
+.filmstrip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 7px;
+  max-width: 414px;
+  width: 86%;
+  margin: auto;
+  align-items: center;
+}
+.filmstrip > * {
+  aspect-ratio: 2/2.85;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--card);
+  opacity: 0.48;
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.filmstrip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.filmstrip [aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  opacity: 1;
+  transform: scale(1.05);
+}
+.filmstrip .featureAll {
+  opacity: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--accent);
+  border: 1px solid #8884;
+}
+.featurePlaceholder {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  gap: calc(var(--card-size) * 0.057);
+}
+.featurePlaceholder > div {
+  flex: none;
+  margin: 0;
+}
+.featureInfo .line {
+  width: 42%;
+  height: 22px;
+}
+.featureInfo .line + .line {
+  width: 30%;
+  height: 14px;
+  margin-top: 6px;
+}
+@media (min-width: 540px) {
+  .hero {
+    --card-size: 41vw;
+  }
+}
+@media (min-width: 850px) {
+  .hero {
+    --card-size: min(31.5vw, 322px);
+  }
 }

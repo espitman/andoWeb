@@ -30,7 +30,7 @@ main {
   height: 100%;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--gap) 110px;
+  padding: 0 var(--gap) calc(110px + env(safe-area-inset-bottom, 0px));
   scrollbar-width: none;
   animation: enter 0.35s ease-out;
 }
@@ -227,12 +227,54 @@ p,
 nav {
   position: absolute;
   bottom: 0;
-  left: 0;
   right: 0;
-  justify-content: space-around;
   height: 74px;
-  background: var(--bg);
-  border-top: 1px solid #8882;
+}
+@media (max-width: 849.98px) {
+  nav {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    left: max(8px, (100% - 540px) / 2);
+    right: max(8px, (100% - 540px) / 2);
+    height: 72px;
+    padding: 5px;
+    border-radius: 22px;
+    background: var(--bg);
+    border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+    box-shadow:
+      0 6px 24px #0004,
+      inset 0 1px 3px #8881;
+    isolation: isolate;
+  }
+  nav::before {
+    content: "";
+    position: absolute;
+    inset: 5px auto 5px 5px;
+    width: calc((100% - 10px) / var(--tabs));
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    transform: translateX(calc(var(--tab) * 100%));
+    transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.25, 1);
+    z-index: -1;
+  }
+  .shell nav button {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    align-content: center;
+    gap: 4px;
+    padding: 0;
+    border-radius: 16px;
+    line-height: 1.2;
+    transition:
+      color 0.22s,
+      transform 0.2s;
+  }
+  nav button:not([aria-pressed="true"]) {
+    color: var(--ink);
+  }
+  nav button:not([aria-pressed="true"]) svg {
+    color: var(--sub);
+  }
 }
 nav button,
 .choices button {

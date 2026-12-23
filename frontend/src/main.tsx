@@ -17,7 +17,7 @@ import {
   UserRound,
   LayoutGrid,
   Clapperboard,
-  Compass,
+  House,
   Search,
   Bookmark,
   Settings2,
@@ -53,10 +53,10 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.18";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.19";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
-const icons = [Compass, Search, Bookmark, Settings2];
+const icons = [House, Search, Bookmark, Settings2];
 const lists = ["Watchlist", "Favorites", "Watched"];
 const shelves = [
   "Popular movies",
@@ -1135,7 +1135,14 @@ function Cinema() {
               </>
             )}
           </main>
-          <nav hidden={!!active} inert={!!(active || update)}>
+          <nav
+            aria-label="Main navigation"
+            hidden={!!active}
+            inert={!!(active || update)}
+            style={
+              { "--tab": tab, "--tabs": nav.length } as React.CSSProperties
+            }
+          >
             {nav.map((v, i) => {
               const Icon = icons[i];
               return (
@@ -1146,7 +1153,7 @@ function Cinema() {
                     go(i);
                   }}
                 >
-                  <Icon size={22} />
+                  <Icon size={22} strokeWidth={1.8} />
                   {v}
                 </button>
               );

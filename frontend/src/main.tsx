@@ -1,6 +1,12 @@
 /// <reference types="vite/client" />
 import { Actor, Profile, Details } from "./Details";
-import { RefreshCw } from "lucide-react";
+import {
+  RefreshCw,
+  CircleCheck,
+  CircleAlert,
+  ShieldCheck,
+  ArrowUpFromLine,
+} from "lucide-react";
 import { flushSync } from "react-dom";
 import { useEffect, useState, useRef, useImperativeHandle } from "react";
 import { createRoot } from "react-dom/client";
@@ -42,6 +48,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
+const webVersion = import.meta.env.VITE_VERSION || "1.0.13";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [Compass, Search, Bookmark, Settings2];
@@ -270,6 +277,105 @@ function DownloadProgress({ percent }: { percent: number }) {
     </div>
   );
 }
+function UpdateSheet({
+  update,
+  dismiss,
+}: {
+  update: Update;
+  dismiss: () => void;
+}) {
+  const { state, version, required, size, message, notes } = update;
+  const busy = ["checking", "verifying", "installing"].includes(state);
+  const downloading = state === "downloading";
+  const failed = state === "error";
+  const info = state === "info";
+  const Icon = failed
+    ? CircleAlert
+    : info
+      ? CircleCheck
+      : busy
+        ? RefreshCw
+        : downloading
+          ? ArrowDownToLine
+          : ArrowUpFromLine;
+  const title = failed
+    ? "Update interrupted"
+    : state === "available"
+      ? "A new version is here"
+      : message;
+  const description = failed
+    ? message
+    : info
+      ? "Installed version · " + webVersion
+      : state === "checking"
+        ? "Looking for a newer version of CineTrack."
+        : downloading
+          ? "Installation will start automatically."
+          : state === "verifying"
+            ? "Checking the downloaded files."
+            : state === "installing"
+              ? "CineTrack will restart in a moment."
+              : notes;
+  return (
+    <div className="overlay updateOverlay">
+      <article
+        className="body updateSheet"
+        role="dialog"
+        aria-modal
+        aria-labelledby="updateTitle"
+        aria-describedby="updateDescription"
+      >
+        <div className="updateTop">
+          <span className={"updateIcon" + (failed ? " failed" : "")}>
+            <Icon size={28} className={busy ? "spin" : undefined} />
+          </span>
+          <span>{required ? "Required update" : "CineTrack updates"}</span>
+        </div>
+        <h2 id="updateTitle" aria-live="polite">
+          {title}
+        </h2>
+        {version && (
+          <div className="updateVersion">
+            v{webVersion} <ArrowRight size={14} /> <b>v{version}</b>
+            {!!size && (
+              <span>
+                {size < 1048576
+                  ? Math.ceil(size / 1024) + " KB"
+                  : (size / 1048576).toFixed(1) + " MB"}
+              </span>
+            )}
+          </div>
+        )}
+        <p id="updateDescription">{description}</p>
+        {downloading && <DownloadProgress percent={update.percent ?? 0} />}
+        {busy && <progress aria-label={message} />}
+        {state === "available" && (
+          <div className="installHint">
+            <ShieldCheck size={16} />
+            Verified before automatic installation
+          </div>
+        )}
+        {(state === "available" || failed) && (
+          <Button fill onClick={() => send(failed ? "retry" : "download")}>
+            {failed ? <RefreshCw size={18} /> : <ArrowDownToLine size={18} />}
+            {failed ? "Try again" : "Download & install"}
+          </Button>
+        )}
+        {!required && !["installing", "verifying"].includes(state) && (
+          <Button fill={info} onClick={dismiss}>
+            {info
+              ? "Done"
+              : downloading
+                ? "Cancel download"
+                : state === "checking"
+                  ? "Cancel"
+                  : "Later"}
+          </Button>
+        )}
+      </article>
+    </div>
+  );
+}
 function PullIndicator({
   ref,
   refreshing,
@@ -494,7 +600,12 @@ function Cinema() {
       setUpdate(u.state === "idle" ? undefined : u);
     };
     send("ready");
+    const onResume = () => {
+      if (document.visibilityState === "visible") send("online");
+    };
+    document.addEventListener("visibilitychange", onResume);
     return () => {
+      document.removeEventListener("visibilitychange", onResume);
       delete window.onUpdate;
     };
   }, []);
@@ -778,10 +889,7 @@ function Cinema() {
                 >
                   Check for updates <ArrowDownToLine />
                 </button>
-                <p>
-                  CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.12"}
-                </p>
+                <p>CineTrack · Web version {webVersion}</p>
                 <p>Lists are saved on this device.</p>
                 <p>
                   This product uses the TMDB API but is not endorsed or
@@ -926,53 +1034,7 @@ function Cinema() {
               </main>
             ),
           )}
-          {update && (
-            <div className="overlay">
-              <article className="body" role="dialog" aria-modal>
-                <h2>{update.message || "Update available"}</h2>
-                <p>
-                  {update.version}{" "}
-                  {update.size
-                    ? " · " + (update.size / 1048576).toFixed(1) + " MB"
-                    : ""}
-                </p>
-                <p>{update.notes}</p>
-                {["downloading", "verifying", "installing"].includes(
-                  update.state,
-                ) && (
-                  <DownloadProgress
-                    percent={
-                      update.state === "downloading"
-                        ? (update.percent ?? 0)
-                        : 100
-                    }
-                  />
-                )}
-                {["available", "error"].includes(update.state) && (
-                  <Button
-                    fill
-                    onClick={() =>
-                      send(update.state === "error" ? "retry" : "download")
-                    }
-                  >
-                    {update.state === "error"
-                      ? "Try again"
-                      : "Download & install"}
-                  </Button>
-                )}
-                {!update.required &&
-                  !["installing", "verifying"].includes(update.state) && (
-                    <Button onClick={dismiss}>
-                      {update.state === "info"
-                        ? "Close"
-                        : update.state === "downloading"
-                          ? "Cancel download"
-                          : "Later"}
-                    </Button>
-                  )}
-              </article>
-            </div>
-          )}
+          {update && <UpdateSheet update={update} dismiss={dismiss} />}
         </div>
       </Page>
     </App>

@@ -411,10 +411,16 @@ article > img {
   padding: 40px 10px;
   text-align: center;
 }
-.skeleton {
-  height: 210px;
+.shimmer,
+.art:has(img:not([src])),
+.hero:has(img:not([src])) {
   border-radius: 16px;
-  background: linear-gradient(100deg, var(--card), #8883, var(--card));
+  background: linear-gradient(
+    100deg,
+    var(--card) 30%,
+    color-mix(in srgb, var(--sub) 22%, var(--card)) 50%,
+    var(--card) 70%
+  );
   background-size: 200%;
   animation: shine 1.4s infinite;
 }
@@ -551,9 +557,7 @@ progress {
 .dots {
   z-index: 2;
 }
-.shell article > img {
-  view-transition-name: artwork;
-}
+
 .shell .body {
   animation: enter 0.35s ease-out;
 }
@@ -606,7 +610,6 @@ main.detail {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  view-transition-name: artwork;
 }
 .scene:after {
   content: "";
@@ -652,6 +655,7 @@ main.detail {
   box-shadow: 0 12px 35px #0004;
 }
 .cover img {
+  view-transition-name: artwork;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -697,4 +701,62 @@ main.detail {
 .detail dd {
   margin: 0;
   text-align: right;
+}
+
+.placeholder .rating {
+  color: transparent;
+  background: #8883;
+  backdrop-filter: none;
+}
+.placeholder .rating svg {
+  visibility: hidden;
+}
+.line {
+  display: inline-block;
+  width: 80%;
+  height: 0.8em;
+  vertical-align: middle;
+  border-radius: 6px;
+}
+.placeholder small .line {
+  width: 53%;
+}
+.pending .copy {
+  width: 100%;
+}
+.pending small .line {
+  width: 112px;
+}
+.pending h1 .line {
+  width: 85%;
+}
+.pending .meta {
+  height: 1.45em;
+}
+.pending .meta .line {
+  width: min(230px, 80%);
+}
+.pending .shimmer {
+  background-image: linear-gradient(100deg, #8883 30%, #aaa5 50%, #8883 70%);
+}
+.pending .actions .button {
+  width: 149px;
+}
+.pending .round {
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+}
+.pending .dots span {
+  width: 6px;
+  height: 6px;
+  margin: 10px 3px;
+}
+.pending .dots span:first-child {
+  width: 21px;
+}
+.scene img:not([src]),
+.cover img:not([src]),
+.art img:not([src]) {
+  visibility: hidden;
 }

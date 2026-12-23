@@ -171,6 +171,62 @@ function Art({
   }, [t, wide]);
   return <img ref={ref} src={initial} alt="" />;
 }
+function PosterSkeletons({ row }: { row: boolean }) {
+  return (
+    <div
+      className={row ? "strip" : "grid"}
+      aria-label="Loading titles"
+      aria-busy="true"
+    >
+      {Array.from({ length: row ? 8 : 12 }, (_, i) => (
+        <div className="poster placeholder" aria-hidden="true" key={i}>
+          <div className="art shimmer">
+            <span className="rating">
+              <Star size={13} />
+              0.0
+            </span>
+          </div>
+          <b>
+            <span className="shimmer line" />
+          </b>
+          <small>
+            <span className="shimmer line" />
+          </small>
+        </div>
+      ))}
+    </div>
+  );
+}
+function HeroSkeleton() {
+  return (
+    <section
+      className="hero pending"
+      aria-label="Loading featured titles"
+      aria-busy="true"
+    >
+      <div className="copy" aria-hidden="true">
+        <small>
+          <span className="shimmer line" />
+        </small>
+        <h1>
+          <span className="shimmer line" />
+        </h1>
+        <div className="meta">
+          <span className="shimmer line" />
+        </div>
+        <div className="actions">
+          <span className="button shimmer" />
+          <span className="round shimmer" />
+        </div>
+      </div>
+      <div className="dots" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, i) => (
+          <span className="shimmer" key={i} />
+        ))}
+      </div>
+    </section>
+  );
+}
 function Cinema() {
   const [tab, go] = useState(0),
     [filter, choose] = useState(0),
@@ -229,12 +285,13 @@ function Cinema() {
     document.title = active ? name(active) + " · CineTrack" : "CineTrack";
   }, [active]);
   function transitionTo(t?: Title, element?: HTMLElement) {
-    if (element) source.current = element.querySelector("img");
+    if (element) source.current = element.querySelector(".art img");
     const img = source.current;
     if (
       !document.startViewTransition ||
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      !img
+      !img?.isConnected ||
+      !img.naturalWidth
     ) {
       setActive(t);
       return;
@@ -321,7 +378,7 @@ function Cinema() {
           <button onClick={() => refresh(retry + 1)}>Try again</button>
         </div>
       );
-    if (f.loading) return <div className="skeleton" aria-label="Loading" />;
+    if (f.loading) return <PosterSkeletons row={row} />;
     return f.items.length ? (
       grid(f.items, row)
     ) : (
@@ -436,10 +493,7 @@ function Cinema() {
                     </div>
                   </section>
                 ) : feeds[indices[0]].loading ? (
-                  <section
-                    className="hero pending"
-                    aria-label="Loading featured titles"
-                  />
+                  <HeroSkeleton />
                 ) : null}
                 {indices.map((i) => (
                   <section key={i}>
@@ -513,7 +567,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.1"}
+                  {import.meta.env.VITE_VERSION || "1.0.2"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>
@@ -548,11 +602,7 @@ function Cinema() {
               aria-label="Title details"
             >
               <div className="scene">
-                <Art
-                  t={active}
-                  wide
-                  initial={source.current?.getAttribute("src") || undefined}
-                />
+                <Art t={active} wide />
                 <button
                   className="back"
                   aria-label="Back"
@@ -564,7 +614,14 @@ function Cinema() {
               <div className="detailContent">
                 <div className="identity">
                   <div className="cover">
-                    <Art t={active} />
+                    <Art
+                      t={active}
+                      initial={
+                        source.current?.isConnected
+                          ? source.current.getAttribute("src") || undefined
+                          : undefined
+                      }
+                    />
                   </div>
                   <div>
                     <div className="kind">

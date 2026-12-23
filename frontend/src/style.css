@@ -604,7 +604,7 @@ main.detail {
 }
 main.detail:not(.profile) {
   --scene-height: clamp(245px, 39vh, 540px);
-  --bar-height: 64px;
+  --bar-height: 80px;
   scroll-padding-top: var(--bar-height);
 }
 .titleBar {
@@ -616,18 +616,59 @@ main.detail:not(.profile) {
 }
 .detail .titleBar .back {
   position: absolute;
-  top: 10px;
+  top: 18px;
 }
 .compactTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
   padding: 0 var(--gap) 0 calc(var(--gap) + 56px);
-  line-height: var(--bar-height);
+  color: white;
+  background:
+    linear-gradient(95deg, #090b10f5 10%, #090b10dc 55%, #090b1070),
+    var(--backdrop, none) center 38% / cover #11151e;
+  box-shadow:
+    inset 0 -1px #ffffff20,
+    0 5px 16px #0003;
+}
+.miniPoster {
+  flex: none;
+  width: 40px;
+  height: 60px;
+  border-radius: 7px;
+  background: var(--poster, none) center / cover #252932;
+  box-shadow:
+    0 3px 10px #0008,
+    inset 0 0 0 1px #ffffff40;
+}
+.miniInfo {
+  min-width: 0;
+}
+.miniInfo strong {
+  display: block;
+  color: white;
   font-size: 17px;
-  font-weight: 700;
   white-space: nowrap;
-  text-overflow: ellipsis;
   overflow: hidden;
-  background: var(--bg);
-  box-shadow: 0 1px #8883;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 5px #000;
+}
+.miniInfo > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #e3e5ea;
+}
+.detail .miniInfo .rating {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: #beff5b;
+  font-weight: 700;
 }
 @keyframes revealTitle {
   from {
@@ -646,8 +687,8 @@ main.detail:not(.profile) {
   .compactTitle {
     animation: revealTitle linear both;
     animation-timeline: scroll(nearest block);
-    animation-range: calc(var(--scene-height) - 190px)
-      calc(var(--scene-height) - 124px);
+    animation-range: calc(var(--scene-height) - 206px)
+      calc(var(--scene-height) - 140px);
   }
   @media (prefers-reduced-motion: no-preference) {
     .scene img {

@@ -130,10 +130,12 @@ const posterObserver = new IntersectionObserver(
 function Art({
   t,
   wide = false,
+  headerImage,
   initial,
 }: {
   t: Title;
   wide?: boolean;
+  headerImage?: "--poster" | "--backdrop";
   initial?: string;
 }) {
   const ref = useRef<HTMLImageElement>(null);
@@ -180,7 +182,28 @@ function Art({
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [t, wide]);
-  return <img decoding="async" ref={ref} src={initial} alt="" />;
+  return (
+    <img
+      decoding="async"
+      ref={ref}
+      src={initial}
+      alt=""
+      onLoad={
+        headerImage
+          ? ({ currentTarget: img }) => {
+              // Reuse the loaded artwork for this page's sticky header.
+              img
+                .closest("main")
+                ?.querySelector<HTMLElement>(".compactTitle")
+                ?.style.setProperty(
+                  headerImage,
+                  'url("' + img.currentSrc + '")',
+                );
+            }
+          : undefined
+      }
+    />
+  );
 }
 function PosterSkeletons({ row }: { row: boolean }) {
   return (
@@ -733,7 +756,7 @@ function Cinema() {
                 </button>
                 <p>
                   CineTrack · Web version{" "}
-                  {import.meta.env.VITE_VERSION || "1.0.9"}
+                  {import.meta.env.VITE_VERSION || "1.0.10"}
                 </p>
                 <p>Lists are saved on this device.</p>
                 <p>
@@ -804,7 +827,15 @@ function Cinema() {
               >
                 <div className="titleBar">
                   <div className="compactTitle" aria-hidden="true">
-                    {name(active)}
+                    <div className="miniPoster" />
+                    <div className="miniInfo">
+                      <strong>{name(active)}</strong>
+                      <div>
+                        {active.media_type === "tv" ? "TV Series" : "Movie"}
+                        {year(active) && " · " + year(active)}
+                        {active.vote_average > 0 && <Rating t={active} />}
+                      </div>
+                    </div>
                   </div>
                   <button
                     className="back"
@@ -815,13 +846,14 @@ function Cinema() {
                   </button>
                 </div>
                 <div className="scene">
-                  <Art t={active} wide />
+                  <Art t={active} wide headerImage="--backdrop" />
                 </div>
                 <div className="detailContent">
                   <div className="identity">
                     <div className="cover">
                       <Art
                         t={active}
+                        headerImage="--poster"
                         initial={
                           sources.current[index]?.isConnected
                             ? sources.current[index]?.getAttribute("src") ||

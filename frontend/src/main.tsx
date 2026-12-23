@@ -1,0 +1,670 @@
+/// <reference types="vite/client" />
+import { flushSync } from "react-dom";
+import { useEffect, useState, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import Framework7 from "framework7/lite";
+import Framework7React, { App, Page, Button } from "framework7-react";
+import "framework7/css";
+import {
+  Clapperboard,
+  Compass,
+  Search,
+  Bookmark,
+  Settings2,
+  Star,
+  X,
+  Plus,
+  Check,
+  ArrowDownToLine,
+  Heart,
+  Eye,
+  ArrowRight,
+  ArrowLeft,
+} from "lucide-react";
+import { Title, key, name, year, image, titles, genres } from "./api";
+import "./style.css";
+
+Framework7.use(Framework7React);
+type Update = {
+  state: string;
+  version?: string;
+  required?: boolean;
+  percent?: number;
+  notes?: string;
+  size?: number;
+  message?: string;
+};
+declare global {
+  interface Window {
+    Android?: { send: (action: string) => void };
+    onUpdate?: (u: Update) => void;
+    goBack?: () => boolean;
+  }
+}
+const send = (action: string) => window.Android?.send(action);
+const nav = ["Discover", "Search", "My list", "Settings"];
+const icons = [Compass, Search, Bookmark, Settings2];
+const lists = ["Watchlist", "Favorites", "Watched"];
+const shelves = [
+  "Popular movies",
+  "Popular series",
+  "Top rated movies",
+  "Top rated series",
+];
+const paths = [
+  "movie/popular",
+  "tv/popular",
+  "movie/top_rated",
+  "tv/top_rated",
+];
+function useFeed(path: string, retry: number) {
+  const [result, set] = useState<{
+    items: Title[];
+    error?: boolean;
+    loading?: boolean;
+  }>({ items: [], loading: true });
+  useEffect(() => {
+    if (!path) return;
+    const c = new AbortController();
+    set({ items: [], loading: true });
+    const limit = setTimeout(() => {
+      c.abort();
+      set({ items: [], error: true });
+    }, 15000);
+    const timer = setTimeout(
+      () =>
+        titles(path, c.signal)
+          .then((items) => set({ items }))
+          .catch(() => {
+            if (!c.signal.aborted) set({ items: [], error: true });
+          })
+          .finally(() => clearTimeout(limit)),
+      path.includes("?") ? 350 : 0,
+    );
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(limit);
+      c.abort();
+    };
+  }, [path, retry]);
+  return result;
+}
+function Rating({ t }: { t: Title }) {
+  return (
+    <span className="rating">
+      <Star size={13} fill="currentColor" />
+      {t.vote_average?.toFixed(1) || "–"}
+    </span>
+  );
+}
+function Meta({ t }: { t: Title }) {
+  return (
+    <div className="meta">
+      <Rating t={t} />
+      {[
+        year(t),
+        t.media_type === "tv" ? "Series" : "Movie",
+        ...(t.genre_ids || []).slice(0, 2).map((id) => genres[id]),
+      ]
+        .filter(Boolean)
+        .join("  ·  ")}
+    </div>
+  );
+}
+function Art({
+  t,
+  wide = false,
+  initial,
+}: {
+  t: Title;
+  wide?: boolean;
+  initial?: string;
+}) {
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    const controller = new AbortController();
+    let objectUrl = "";
+    const load = async () => {
+      for (const src of new Set([
+        image(t, wide),
+        image(t).replace("/w500/", "/w342/"),
+      ])) {
+        if (controller.signal.aborted) return;
+        const limit = new AbortController();
+        const timeout = setTimeout(() => limit.abort(), 10000);
+        const stop = () => limit.abort();
+        controller.signal.addEventListener("abort", stop);
+        try {
+          const response = await fetch(src, { signal: limit.signal });
+          if (!response.ok) continue;
+          const blob = await response.blob();
+          if (controller.signal.aborted) return;
+          objectUrl = URL.createObjectURL(blob);
+          el.src = objectUrl;
+          return;
+        } catch {
+          /* Try the smaller poster after a network failure. */
+        } finally {
+          clearTimeout(timeout);
+          controller.signal.removeEventListener("abort", stop);
+        }
+      }
+      if (!controller.signal.aborted) el.alt = name(t) || "Poster unavailable";
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          void load();
+        }
+      },
+      { rootMargin: "60px" },
+    );
+    if (wide) void load();
+    else observer.observe(el);
+    return () => {
+      observer.disconnect();
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [t, wide]);
+  return <img ref={ref} src={initial} alt="" />;
+}
+function Cinema() {
+  const [tab, go] = useState(0),
+    [filter, choose] = useState(0),
+    [query, search] = useState(""),
+    [active, setActive] = useState<Title | undefined>(
+      () => history.state?.cineTitle,
+    ),
+    [retry, refresh] = useState(0),
+    [group, select] = useState(0),
+    [slide, show] = useState(0);
+  const [more, expand] = useState<number>(),
+    [update, setUpdate] = useState<Update>();
+  const [library, save] = useState<Title[][]>(() =>
+    JSON.parse(localStorage.getItem("library") || "[[],[],[]]"),
+  );
+  const [light, theme] = useState(localStorage.getItem("light") === "true");
+  useEffect(() => {
+    send(light ? "light" : "dark");
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", light ? "#f6f7f8" : "#0c0e12");
+  }, [light]);
+  const feeds = [
+    useFeed(paths[0], retry),
+    useFeed(paths[1], retry),
+    useFeed(paths[2], retry),
+    useFeed(paths[3], retry),
+  ];
+  const results = useFeed(
+    tab === 1 && query.trim()
+      ? "search/multi?query=" + encodeURIComponent(query.trim())
+      : "",
+    retry,
+  );
+  const indices = filter === 1 ? [0, 2] : filter === 2 ? [1, 3] : [0, 1, 2, 3];
+  const featured = feeds[indices[0]].items
+    .filter((t) => t.backdrop_path)
+    .slice(0, 5);
+  const hero = featured[slide] || featured[0];
+  const source = useRef<HTMLImageElement | null>(null);
+  const touch = useRef(0);
+  function open(t?: Title, element?: HTMLElement) {
+    if (!t) {
+      history.back();
+      return;
+    }
+    history.pushState({ cineTitle: t }, "", "#/" + t.media_type + "/" + t.id);
+    transitionTo(t, element);
+  }
+  useEffect(() => {
+    const sync = () => transitionTo(history.state?.cineTitle);
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
+  useEffect(() => {
+    document.title = active ? name(active) + " · CineTrack" : "CineTrack";
+  }, [active]);
+  function transitionTo(t?: Title, element?: HTMLElement) {
+    if (element) source.current = element.querySelector("img");
+    const img = source.current;
+    if (
+      !document.startViewTransition ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !img
+    ) {
+      setActive(t);
+      return;
+    }
+    if (t) img.style.viewTransitionName = "artwork";
+    const transition = document.startViewTransition(() => {
+      img.style.viewTransitionName = t ? "" : "artwork";
+      flushSync(() => setActive(t));
+    });
+    transition.finished.finally(() => {
+      img.style.viewTransitionName = "";
+    });
+  }
+  const has = (t: Title, i = 0) => library[i].some((x) => key(x) === key(t));
+  function toggle(t: Title, i = 0) {
+    const next = library.map((arr, n) =>
+      n !== i
+        ? arr
+        : has(t, i)
+          ? arr.filter((x) => key(x) !== key(t))
+          : [t, ...arr],
+    );
+    localStorage.setItem("library", JSON.stringify(next));
+    save(next);
+  }
+  function dismiss() {
+    send("later");
+    setUpdate(undefined);
+  }
+  useEffect(() => {
+    window.onUpdate = (u) => setUpdate(u.state === "idle" ? undefined : u);
+    send("ready");
+    return () => {
+      delete window.onUpdate;
+    };
+  }, []);
+  useEffect(() => {
+    window.goBack = () => {
+      if (update) {
+        if (
+          !update.required &&
+          !["installing", "downloading", "verifying"].includes(update.state)
+        )
+          dismiss();
+      } else if (active) open(undefined);
+      else if (more !== undefined) expand(undefined);
+      else if (tab) go(0);
+      else return false;
+      return true;
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") window.goBack?.();
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  });
+  function grid(items: Title[], row = false) {
+    return (
+      <div className={row ? "strip" : "grid"}>
+        {(row ? items.slice(0, 8) : items).map((t) => (
+          <button
+            className="poster"
+            key={key(t)}
+            onClick={(e) => open(t, e.currentTarget)}
+          >
+            <div className="art">
+              <Art t={t} />
+              <Rating t={t} />
+            </div>
+            <b>{name(t)}</b>
+            <small>
+              {year(t)} · {t.media_type === "tv" ? "Series" : "Movie"}
+            </small>
+          </button>
+        ))}
+      </div>
+    );
+  }
+  function feed(f: ReturnType<typeof useFeed>, row = false) {
+    if (f.error)
+      return (
+        <div className="empty">
+          Couldn’t load titles.{" "}
+          <button onClick={() => refresh(retry + 1)}>Try again</button>
+        </div>
+      );
+    if (f.loading) return <div className="skeleton" aria-label="Loading" />;
+    return f.items.length ? (
+      grid(f.items, row)
+    ) : (
+      <p className="empty">No results found.</p>
+    );
+  }
+  function chips(
+    labels: string[],
+    current: number,
+    change: (i: number) => void,
+  ) {
+    return (
+      <div className="chips">
+        {labels.map((v, i) => (
+          <button
+            key={v}
+            aria-pressed={i === current}
+            onClick={() => change(i)}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <App name="CineTrack" theme="md">
+      <Page pageContent={false}>
+        <div className={light ? "shell light" : "shell"}>
+          <main
+            hidden={!!active}
+            key={tab + "-" + more}
+            inert={!!(active || update)}
+          >
+            <header>
+              <span>
+                <Clapperboard />
+                Cine<strong>Track</strong>
+              </span>
+              <button
+                aria-label="Search titles"
+                onClick={() => {
+                  go(1);
+                  expand(undefined);
+                }}
+              >
+                <Search />
+              </button>
+            </header>
+            {more !== undefined ? (
+              <>
+                <h2>
+                  {shelves[more]}
+                  <button onClick={() => expand(undefined)}>
+                    Close <X size={16} />
+                  </button>
+                </h2>
+                {feed(feeds[more])}
+              </>
+            ) : tab === 0 ? (
+              <>
+                {chips(["All", "Movies", "TV series"], filter, (i) => {
+                  choose(i);
+                  show(0);
+                })}
+                {hero ? (
+                  <section
+                    className="hero"
+                    onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
+                    onTouchEnd={(e) => {
+                      const delta = touch.current - e.changedTouches[0].clientX;
+                      if (Math.abs(delta) > 50)
+                        show(
+                          (slide + Math.sign(delta) + featured.length) %
+                            featured.length,
+                        );
+                    }}
+                  >
+                    <Art key={key(hero)} t={hero} wide />
+                    <div className="copy">
+                      <small>FEATURED TODAY</small>
+                      <h1>{name(hero)}</h1>
+                      <Meta t={hero} />
+                      <div className="actions">
+                        <Button
+                          fill
+                          onClick={(e) => {
+                            e.preventDefault();
+                            open(hero, e.currentTarget.closest(".hero")!);
+                          }}
+                        >
+                          View details <ArrowRight size={17} />
+                        </Button>
+                        <button
+                          aria-label="Toggle watchlist"
+                          aria-pressed={has(hero)}
+                          onClick={() => toggle(hero)}
+                        >
+                          {has(hero) ? <Check /> : <Plus />}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="dots">
+                      {featured.map((t, i) => (
+                        <button
+                          aria-label={name(t)}
+                          key={key(t)}
+                          aria-pressed={slide === i}
+                          onClick={() => show(i)}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ) : feeds[indices[0]].loading ? (
+                  <section
+                    className="hero pending"
+                    aria-label="Loading featured titles"
+                  />
+                ) : null}
+                {indices.map((i) => (
+                  <section key={i}>
+                    <h2>
+                      {shelves[i]}
+                      <button onClick={() => expand(i)}>
+                        See all <ArrowRight size={15} />
+                      </button>
+                    </h2>
+                    {feed(feeds[i], true)}
+                  </section>
+                ))}
+              </>
+            ) : tab === 1 ? (
+              <>
+                <h1>Search</h1>
+                <input
+                  autoFocus
+                  type="search"
+                  maxLength={100}
+                  placeholder="Find a movie or series"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+                {query.trim() ? (
+                  feed(results)
+                ) : (
+                  <>
+                    <h2>Popular now</h2>
+                    {feed(feeds[0])}
+                  </>
+                )}
+              </>
+            ) : tab === 2 ? (
+              <>
+                <h1>My list</h1>
+                {chips(lists, group, select)}
+                {library[group].length ? (
+                  grid(library[group])
+                ) : (
+                  <p className="empty">
+                    Nothing here yet. Open a title to add it to your{" "}
+                    {lists[group].toLowerCase()}.
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <h1>Settings</h1>
+                <button
+                  className="setting"
+                  onClick={() => {
+                    theme(!light);
+                    localStorage.setItem("light", String(!light));
+                  }}
+                >
+                  Appearance <strong>{light ? "Light" : "Dark"}</strong>
+                </button>
+                <button
+                  className="setting"
+                  onClick={() =>
+                    window.Android
+                      ? send("check")
+                      : setUpdate({
+                          state: "info",
+                          message: "Updates are available in the Android app.",
+                        })
+                  }
+                >
+                  Check for updates <ArrowDownToLine />
+                </button>
+                <p>
+                  CineTrack · Web version{" "}
+                  {import.meta.env.VITE_VERSION || "1.0.1"}
+                </p>
+                <p>Lists are saved on this device.</p>
+                <p>
+                  This product uses the TMDB API but is not endorsed or
+                  certified by TMDB.
+                </p>
+              </>
+            )}
+          </main>
+          <nav hidden={!!active} inert={!!(active || update)}>
+            {nav.map((v, i) => {
+              const Icon = icons[i];
+              return (
+                <button
+                  key={v}
+                  aria-pressed={i === tab}
+                  onClick={() => {
+                    go(i);
+                    expand(undefined);
+                  }}
+                >
+                  <Icon size={22} />
+                  {v}
+                </button>
+              );
+            })}
+          </nav>
+          {active && (
+            <main
+              className="detail"
+              inert={!!update}
+              aria-label="Title details"
+            >
+              <div className="scene">
+                <Art
+                  t={active}
+                  wide
+                  initial={source.current?.getAttribute("src") || undefined}
+                />
+                <button
+                  className="back"
+                  aria-label="Back"
+                  onClick={() => open()}
+                >
+                  <ArrowLeft />
+                </button>
+              </div>
+              <div className="detailContent">
+                <div className="identity">
+                  <div className="cover">
+                    <Art t={active} />
+                  </div>
+                  <div>
+                    <div className="kind">
+                      {active.media_type === "tv" ? "TV SERIES" : "MOVIE"}
+                    </div>
+                    <h1>{name(active)}</h1>
+                    <Meta t={active} />
+                  </div>
+                </div>
+                <div className="choices">
+                  {[Bookmark, Heart, Eye].map((Icon, i) => (
+                    <button
+                      key={i}
+                      aria-pressed={has(active, i)}
+                      onClick={() => toggle(active, i)}
+                    >
+                      <Icon />
+                      {lists[i]}
+                    </button>
+                  ))}
+                </div>
+                <h2>Overview</h2>
+                <p>{active.overview || "No synopsis available."}</p>
+                <dl>
+                  {(active.release_date || active.first_air_date) && (
+                    <>
+                      <dt>
+                        {active.media_type === "tv"
+                          ? "First aired"
+                          : "Release date"}
+                      </dt>
+                      <dd>
+                        {new Date(
+                          (active.release_date || active.first_air_date) +
+                            "T00:00:00",
+                        ).toLocaleDateString("en-US", { dateStyle: "long" })}
+                      </dd>
+                    </>
+                  )}
+                  <dt>Genres</dt>
+                  <dd>
+                    {active.genre_ids
+                      ?.map((id) => genres[id])
+                      .filter(Boolean)
+                      .join(", ") || "Unavailable"}
+                  </dd>
+                </dl>
+              </div>
+            </main>
+          )}
+          {update && (
+            <div className="overlay">
+              <article className="body" role="dialog" aria-modal>
+                <h2>{update.message || "Update available"}</h2>
+                <p>
+                  {update.version}{" "}
+                  {update.size
+                    ? " · " + (update.size / 1048576).toFixed(1) + " MB"
+                    : ""}
+                </p>
+                <p>{update.notes}</p>
+                {update.state === "downloading" && (
+                  <progress value={update.percent} max={100} />
+                )}
+                {["available", "error", "ready"].includes(update.state) && (
+                  <Button
+                    fill
+                    onClick={() =>
+                      send(
+                        update.state === "ready"
+                          ? "install"
+                          : update.state === "error"
+                            ? "retry"
+                            : "download",
+                      )
+                    }
+                  >
+                    {update.state === "ready"
+                      ? "Install update"
+                      : update.state === "error"
+                        ? "Try again"
+                        : "Download update"}
+                  </Button>
+                )}
+                {!update.required &&
+                  !["installing", "verifying"].includes(update.state) && (
+                    <Button onClick={dismiss}>
+                      {update.state === "info"
+                        ? "Close"
+                        : update.state === "downloading"
+                          ? "Cancel download"
+                          : "Later"}
+                    </Button>
+                  )}
+              </article>
+            </div>
+          )}
+        </div>
+      </Page>
+    </App>
+  );
+}
+createRoot(document.getElementById("app")!).render(<Cinema />);

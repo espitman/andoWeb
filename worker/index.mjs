@@ -12,6 +12,7 @@ export default {
     const person = /^\/tm\/person\/[1-9]\d{0,8}$/.test(p);
     const details =
       /^\/tm\/(movie|tv)\/\d{1,9}$/.test(p) && q.get("details") === "1";
+    const gallery = details && q.get("gallery") === "1";
     let url,
       headers = {},
       img = false;
@@ -49,6 +50,10 @@ export default {
       });
       if (person) params.set("append_to_response", "combined_credits");
       if (details) params.set("append_to_response", "credits,recommendations");
+      if (gallery) {
+        params.set("append_to_response", "credits,recommendations,images");
+        params.set("include_image_language", "en,null");
+      }
       if (p === "/tm/search/multi") {
         const query = q.get("query")?.trim();
         if (!query || query.length > 100) return fail(400, "Invalid search");
@@ -188,11 +193,22 @@ export default {
             0,
             6,
           );
+        const paths = (images = []) => [
+          ...new Set(
+            images
+              .map((image) => image.file_path)
+              .filter((path) => /^\/[a-zA-Z0-9_-]+\.jpg$/.test(path)),
+          ),
+        ];
         const related = (d.recommendations?.results || [])
           .filter((x) => x.poster_path && !x.adult)
           .slice(0, 8);
         return Response.json(
           {
+            ...(gallery && {
+              posters: paths(d.images?.posters),
+              backdrops: paths(d.images?.backdrops),
+            }),
             tagline: d.tagline,
             overview: d.overview,
             genres: names(d.genres),

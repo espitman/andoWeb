@@ -12,7 +12,14 @@ import { useEffect, useState, useRef, useImperativeHandle } from "react";
 import { createRoot } from "react-dom/client";
 import Framework7 from "framework7/lite";
 import Framework7React, { App, Page, Button } from "framework7-react";
+import Popup from "framework7/components/popup";
+import PhotoBrowser from "framework7/components/photo-browser";
+import FrameworkSwiper from "framework7/components/swiper";
+import { closeGallery } from "./Gallery";
 import "framework7/css";
+import "framework7/components/popup/css";
+import "framework7/components/swiper/css";
+import "framework7/components/photo-browser/css";
 import {
   UserRound,
   LayoutGrid,
@@ -36,7 +43,7 @@ import type { Swiper as SwiperInstance } from "swiper";
 import "swiper/css";
 import "./style.css";
 
-Framework7.use(Framework7React);
+Framework7.use([Popup, FrameworkSwiper, PhotoBrowser, Framework7React]);
 type Update = {
   state: string;
   version?: string;
@@ -53,7 +60,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.21";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.22";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [House, Search, Bookmark, Settings2];
@@ -809,11 +816,14 @@ function Cinema() {
     transitionTo(next);
   }
   useEffect(() => {
-    const sync = () =>
+    const sync = () => {
+      if (closeGallery() && history.state?.titles?.length === pages.length)
+        return;
       transitionTo(
         history.state?.titles ??
           (history.state?.cineTitle ? [history.state.cineTitle] : []),
       );
+    };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, [pages]);
@@ -910,6 +920,7 @@ function Cinema() {
   useEffect(() => {
     let installing = false;
     window.onUpdate = (u) => {
+      if (u.state !== "idle") closeGallery();
       if (u.state === "ready") {
         if (installing) return;
         installing = true;
@@ -932,6 +943,7 @@ function Cinema() {
   }, []);
   useEffect(() => {
     window.goBack = () => {
+      if (closeGallery()) return true;
       if (update) {
         if (
           !update.required &&

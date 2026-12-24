@@ -1,3 +1,4 @@
+import { Gallery } from "./Gallery";
 import { useEffect, useState, Fragment, ReactNode } from "react";
 import { base, Title, genres } from "./api";
 import { UserRound } from "lucide-react";
@@ -10,6 +11,8 @@ export type Actor = {
   media_type: "person";
 };
 type Info = {
+  posters?: string[];
+  backdrops?: string[];
   tagline: string;
   overview: string;
   genres: string[];
@@ -70,7 +73,7 @@ export function Details({
         t.media_type +
         "/" +
         t.id +
-        "?language=en-US&details=1&cast=2",
+        "?language=en-US&details=1&cast=2&gallery=1",
       { signal: c.signal },
     )
       .then((r) => {
@@ -159,6 +162,9 @@ export function Details({
             aria-label="Loading details"
           />
         ))}
+      {info && (
+        <Gallery title={t} posters={info.posters} backdrops={info.backdrops} />
+      )}
       {crew.some(([, names]) => names?.length) && (
         <div className="crew">
           {crew.map(([label, names]) =>

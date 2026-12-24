@@ -1366,3 +1366,66 @@ main.shelf {
     opacity: 0;
   }
 }
+.gallery .segmented {
+  max-width: 420px;
+  background: var(--card);
+  padding: 4px;
+  gap: 4px;
+}
+.gallery .segmented .button {
+  flex: 1;
+  height: 36px;
+  gap: 8px;
+  border-radius: 24px;
+  color: var(--sub);
+}
+.shell .gallery .segmented .button.button-active {
+  background: var(--accent);
+  color: var(--bg);
+}
+.gallery .segmented .button span {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.photo-browser-popup {
+  --f7-theme-color: #beff5b;
+}
+.photo-browser-popup .photo-browser-dark {
+  --f7-photobrowser-bg-color: #08090c;
+}
+.detail .gallery .photos {
+  margin: 16px calc(-1 * var(--gap)) 26px;
+  padding: 0 var(--gap);
+  gap: 12px;
+  grid-auto-columns: clamp(108px, 31vw, 160px);
+}
+.detail .gallery .backdrops {
+  grid-auto-columns: clamp(210px, 72vw, 420px);
+}
+.gallery .photos button {
+  aspect-ratio: 2/3;
+  background: var(--card);
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  scroll-snap-align: start;
+}
+.gallery .backdrops button {
+  aspect-ratio: 16/9;
+}
+.gallery img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gallery svg {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: #080a10a8;
+  color: white;
+  padding: 6px;
+  box-sizing: content-box;
+  border-radius: 10px;
+}

@@ -13,19 +13,11 @@ export function closeGallery() {
 }
 
 // Android blocks the data-URL font used by Framework7's default icons.
-// Keep the existing Photo Browser controls and their gesture/navigation handlers.
-function installGalleryIcons(root: HTMLElement) {
-  const controls = [
-    [".popup-close", "Close gallery", "M6 6L18 18M18 6L6 18"],
-    [".photo-browser-prev", "Previous image", "M20 12H4M11 5L4 12L11 19"],
-    [".photo-browser-next", "Next image", "M4 12H20M13 5L20 12L13 19"],
-  ] as const;
-  for (const [selector, label, path] of controls) {
-    const control = root.querySelector(selector);
-    if (!control) continue;
-    control.setAttribute("aria-label", label);
-    control.innerHTML = `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
-  }
+function installCloseIcon(root: HTMLElement) {
+  const control = root.querySelector(".popup-close");
+  if (!control) return;
+  control.setAttribute("aria-label", "Close gallery");
+  control.innerHTML = `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6L18 18M18 6L6 18"/></svg>`;
 }
 
 function showPhotos(paths: string[], index: number) {
@@ -34,12 +26,13 @@ function showPhotos(paths: string[], index: number) {
     photos: paths.map((path) => base + "/tm-img/w780" + path),
     theme: "dark",
     type: "standalone",
+    toolbar: false,
     swipeToClose: true,
     virtualSlides: true,
   });
   viewer.on("open", (instance) => {
     instance.el.classList.add("dark");
-    installGalleryIcons(instance.el);
+    installCloseIcon(instance.el);
   });
   viewer.on("close", () => {
     viewer = undefined;

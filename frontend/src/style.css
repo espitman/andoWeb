@@ -1391,7 +1391,15 @@ main.shelf {
   --f7-theme-color: #beff5b;
 }
 .photo-browser-popup .photo-browser-dark {
-  --f7-photobrowser-bg-color: #08090c;
+  --f7-photobrowser-bg-color: #000;
+  --f7-photobrowser-exposed-bg-color: #000;
+}
+.photo-browser-popup .navbar-bg {
+  background: #000;
+  box-shadow: none;
+}
+.photo-browser-popup .navbar-bg::after {
+  display: none;
 }
 .detail .gallery .photos {
   margin: 16px calc(-1 * var(--gap)) 26px;

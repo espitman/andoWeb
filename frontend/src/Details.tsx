@@ -218,17 +218,13 @@ export function Details({
           ) : null,
         )}
       </dl>
-      {!!info?.related.length && (
-        <>
-          <h2>More like this</h2>
-          {related(
-            info.related.map((item) => ({
-              ...item,
-              media_type: item.media_type || t.media_type,
-            })),
-          )}
-        </>
-      )}
+      {!!info?.related.length &&
+        related(
+          info.related.map((item) => ({
+            ...item,
+            media_type: item.media_type || t.media_type,
+          })),
+        )}
     </>
   );
 }

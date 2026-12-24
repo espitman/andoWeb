@@ -171,7 +171,7 @@ h2 button {
   padding: 0 var(--gap);
   scroll-padding: var(--gap);
 }
-.discover .strip {
+.posterRow .strip {
   scroll-snap-type: none;
   overscroll-behavior-x: contain;
 }
@@ -814,7 +814,7 @@ main.detail {
   overflow-wrap: anywhere;
   margin: 8px 0 12px;
 }
-.detail .rating {
+.detail .meta .rating {
   color: inherit;
 }
 .detail .choices {
@@ -992,7 +992,7 @@ main.detail {
   object-fit: cover;
   object-position: center 25%;
 }
-.detail .strip {
+.detail .strip.photos {
   margin: 0;
   padding: 0;
   scroll-padding: 0;

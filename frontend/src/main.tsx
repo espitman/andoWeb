@@ -60,7 +60,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.24";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.25";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [House, Search, Bookmark, Settings2];
@@ -71,6 +71,7 @@ const shelves = [
   "Top rated movies",
   "Top rated series",
   "Featured titles",
+  "More like this",
 ];
 const paths = [
   "movie/popular",
@@ -616,7 +617,8 @@ function PullIndicator({
     </div>
   );
 }
-type CinemaPage = Title | Actor | { media_type: "shelf"; id: number };
+type CinemaPage =
+  Title | Actor | { media_type: "shelf"; id: number; items?: Title[] };
 // Measure only when layout changes. The scroll timeline drives every frame.
 function trackTitle(label: HTMLDivElement | null) {
   if (!label) return;
@@ -998,6 +1000,31 @@ function Cinema() {
       <p className="empty">No results found.</p>
     );
   }
+  function posterRow(id: number, data: ReturnType<typeof useFeed>) {
+    return (
+      <section
+        className="posterRow"
+        key={id}
+        ref={data.items.length ? observeShelf : undefined}
+      >
+        <h2>
+          {shelves[id]}
+          <button
+            onClick={() =>
+              open({
+                media_type: "shelf",
+                id,
+                items: id === 5 ? data.items : undefined,
+              })
+            }
+          >
+            See all <ArrowRight size={15} />
+          </button>
+        </h2>
+        {feed(data, true)}
+      </section>
+    );
+  }
   function chips(
     labels: string[],
     current: number,
@@ -1110,22 +1137,7 @@ function Cinema() {
                 ) : feeds[indices[0]].loading ? (
                   <HeroSkeleton />
                 ) : null}
-                {indices.map((i) => (
-                  <section
-                    key={i}
-                    ref={feeds[i].items.length ? observeShelf : undefined}
-                  >
-                    <h2>
-                      {shelves[i]}
-                      <button
-                        onClick={() => open({ media_type: "shelf", id: i })}
-                      >
-                        See all <ArrowRight size={15} />
-                      </button>
-                    </h2>
-                    {feed(feeds[i], true)}
-                  </section>
-                ))}
+                {indices.map((i) => posterRow(i, feeds[i]))}
               </>
             ) : tab === 1 ? (
               <>
@@ -1221,7 +1233,7 @@ function Cinema() {
           {pages.map((active, index) =>
             active.media_type === "shelf" ? (
               <main
-                key={"shelf-" + active.id}
+                key={index + "-shelf-" + active.id}
                 className="shelf"
                 hidden={index !== pages.length - 1}
                 inert={!!update}
@@ -1233,7 +1245,11 @@ function Cinema() {
                   </button>
                   <h1>{shelves[active.id]}</h1>
                 </header>
-                {active.id === 4 ? grid(picks) : feed(feeds[active.id])}
+                {active.items
+                  ? grid(active.items)
+                  : active.id === 4
+                    ? grid(picks)
+                    : feed(feeds[active.id])}
               </main>
             ) : active.media_type === "person" ? (
               <main
@@ -1290,7 +1306,7 @@ function Cinema() {
                     key={key(active)}
                     t={active}
                     onActor={open}
-                    related={(items) => grid(items, true)}
+                    related={(items) => posterRow(5, { items })}
                   />
                 </div>
               </main>

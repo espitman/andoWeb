@@ -1429,3 +1429,7 @@ main.shelf {
   box-sizing: content-box;
   border-radius: 10px;
 }
+/* Suppress font ligatures before Photo Browser's open event installs SVGs. */
+.photo-browser-popup .link > i.icon {
+  display: none;
+}

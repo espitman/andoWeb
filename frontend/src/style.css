@@ -1441,3 +1441,191 @@ main.shelf {
 .photo-browser-popup .link > i.icon {
   display: none;
 }
+.detail:not(.profile),
+.quickPreview {
+  --accent: color-mix(in srgb, var(--poster-tone, #beff5b) 60%, white);
+  --card: color-mix(in srgb, var(--poster-tone, #1a1d24) 10%, #191c22);
+}
+.light .detail:not(.profile),
+.light .quickPreview {
+  --accent: color-mix(in srgb, var(--poster-tone, #78bc32) 50%, black);
+  --card: color-mix(in srgb, var(--poster-tone, #e5e9ec) 9%, #f0f1f3);
+}
+.detail:not(.profile) .detailContent {
+  background: radial-gradient(
+    ellipse 75% 320px at 18% 0,
+    color-mix(in srgb, var(--poster-tone, transparent) 20%, transparent),
+    transparent
+  );
+}
+.detail:not(.profile) .scene:after {
+  background: linear-gradient(
+    180deg,
+    #0003,
+    transparent 32%,
+    color-mix(in srgb, var(--poster-tone, transparent) 24%, transparent) 70%,
+    var(--bg)
+  );
+}
+.shell .searchField {
+  position: relative;
+  width: 100%;
+  margin-bottom: 22px;
+  border-radius: 17px;
+  background: var(--card);
+  overflow: hidden;
+}
+.searchField svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--accent);
+}
+.shell .searchField input[type="search"] {
+  margin: 0;
+  padding-left: 46px;
+  background: transparent;
+}
+.shell .poster,
+.featureFrame .art {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.shell .art img {
+  -webkit-user-drag: none;
+}
+.quickPreview {
+  padding: 0;
+  border: 0;
+  border-radius: 27px;
+  color: var(--ink);
+  background: var(--bg);
+  width: min(90vw, 410px);
+  max-height: 88dvh;
+  animation: previewIn 0.27s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.quickPreview::backdrop {
+  background: #030408a6;
+  backdrop-filter: blur(12px);
+}
+@keyframes previewIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.9);
+  }
+}
+.previewCard {
+  padding: 24px;
+  background: radial-gradient(
+    ellipse at top left,
+    color-mix(in srgb, var(--poster-tone, transparent) 38%, transparent),
+    transparent 80%
+  );
+}
+.previewArt,
+.previewActions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.previewArt img {
+  width: 33%;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 14px;
+  box-shadow: 0 12px 24px #0004;
+}
+.previewArt > div {
+  min-width: 0;
+  padding-top: 20px;
+}
+.previewArt small {
+  letter-spacing: 1.6px;
+  color: var(--accent);
+  font-weight: 700;
+}
+.previewArt h2 {
+  margin: 7px 0 12px;
+  overflow-wrap: anywhere;
+}
+.previewCard p {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.55;
+  color: inherit;
+  margin: 20px 0;
+}
+.previewActions .button {
+  flex: 1;
+  background: var(--accent);
+  color: var(--bg);
+  gap: 10px;
+}
+.shell .previewActions button,
+.shell .previewClose {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+}
+.previewActions [aria-pressed="true"] {
+  color: var(--accent);
+}
+.shell .previewClose {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 26px;
+  background: transparent;
+}
+.swipeEdge {
+  position: absolute;
+  top: 72px;
+  bottom: 0;
+  left: 0;
+  width: 24px;
+  z-index: 4;
+  touch-action: pan-y;
+}
+.shell main.swipePrevious[hidden] {
+  isolation: isolate;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: none;
+}
+.shell nav.swipeNav[hidden] {
+  z-index: 1;
+  display: flex !important;
+  pointer-events: none;
+}
+.shell main.swiping {
+  position: relative;
+  z-index: 3;
+  background-color: var(--bg);
+  box-shadow: -10px 0 35px #0005;
+}
+.swipeArtwork {
+  position: fixed;
+  left: 0;
+  top: 0;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 4;
+}
+.swipeHidden {
+  visibility: hidden !important;
+}
+main:has(> .searchField) {
+  animation: none;
+}
+.quickPreview .rating {
+  color: inherit;
+}

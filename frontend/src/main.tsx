@@ -41,6 +41,13 @@ import { base, Title, key, name, year, image, titles, genres } from "./api";
 import { Swiper, SwiperSlide } from "swiper/react";
 import type { Swiper as SwiperInstance } from "swiper";
 import "swiper/css";
+import {
+  animateSearch,
+  haptic,
+  tintPoster,
+  usePreview,
+  useSwipeBack,
+} from "./interactions";
 import "./style.css";
 
 Framework7.use([Popup, FrameworkSwiper, PhotoBrowser, Framework7React]);
@@ -60,7 +67,7 @@ declare global {
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.25";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.26";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [House, Search, Bookmark, Settings2];
@@ -212,6 +219,8 @@ function Art({
       onLoad={
         headerImage
           ? ({ currentTarget: img }) => {
+              if (headerImage === "--poster")
+                tintPoster(img, img.closest("main")!);
               // Reuse the loaded artwork for this page's sticky header.
               img
                 .closest("main")
@@ -302,12 +311,14 @@ function Featured({
   select,
   saved,
   toggle,
+  bind,
 }: {
   items: Title[];
   running: boolean;
   select: (t: Title, el: HTMLElement) => void;
   saved: (t: Title) => boolean;
   toggle: (t: Title) => void;
+  bind: ReturnType<typeof usePreview>["bind"];
 }) {
   const [index, setIndex] = useState(0);
   const slider = useRef<SwiperInstance | null>(null);
@@ -403,6 +414,7 @@ function Featured({
             <div className="featureFrame">
               <button
                 className="art"
+                {...bind(t)}
                 aria-label={"Open " + name(t)}
                 onClick={(e) =>
                   i === index
@@ -730,6 +742,9 @@ function DetailHeader({
     </>
   );
 }
+function showPreview(dialog: HTMLDialogElement | null) {
+  if (dialog && !dialog.open) dialog.showModal();
+}
 function Cinema() {
   const [tab, go] = useState(0),
     [filter, choose] = useState(0),
@@ -759,7 +774,8 @@ function Cinema() {
     useFeed(paths[3], retry),
   ];
   const active = pages.at(-1);
-  const home = tab === 0 && !active && !update;
+  const { preview, bind, dismissPreview } = usePreview();
+  const home = tab === 0 && !active && !update && !preview;
   const gesture = useRef<{ x: number; y: number } | null>(null);
   const indicator = useRef<((distance: number) => void) | null>(null);
   const distance = useRef(0);
@@ -802,6 +818,27 @@ function Cinema() {
   const sources = useRef<(HTMLImageElement | null)[]>([]);
 
   const moving = useRef(false);
+  const { edge, committed } = useSwipeBack(
+    pages.length,
+    !!(update || preview),
+    sources,
+    moving,
+  );
+  function switchTab(i: number, button: HTMLElement) {
+    if (i === tab) {
+      if (i === 1)
+        document.querySelector<HTMLInputElement>(".searchField input")?.focus();
+      return;
+    }
+    haptic();
+    if (i !== 1) {
+      go(i);
+      return;
+    }
+    const origin = button.getBoundingClientRect();
+    flushSync(() => go(1));
+    animateSearch(origin);
+  }
   function open(t?: CinemaPage, element?: HTMLElement) {
     if (moving.current) return;
     if (!t) {
@@ -819,6 +856,12 @@ function Cinema() {
   }
   useEffect(() => {
     const sync = () => {
+      dismissPreview();
+      if (committed.current) {
+        committed.current = false;
+        setPages(history.state?.titles ?? []);
+        return;
+      }
       if (closeGallery() && history.state?.titles?.length === pages.length)
         return;
       transitionTo(
@@ -905,6 +948,7 @@ function Cinema() {
   }
   const has = (t: Title, i = 0) => library[i].some((x) => key(x) === key(t));
   function toggle(t: Title, i = 0) {
+    haptic();
     const next = library.map((arr, n) =>
       n !== i
         ? arr
@@ -922,7 +966,10 @@ function Cinema() {
   useEffect(() => {
     let installing = false;
     window.onUpdate = (u) => {
-      if (u.state !== "idle") closeGallery();
+      if (u.state !== "idle") {
+        closeGallery();
+        dismissPreview();
+      }
       if (u.state === "ready") {
         if (installing) return;
         installing = true;
@@ -945,6 +992,10 @@ function Cinema() {
   }, []);
   useEffect(() => {
     window.goBack = () => {
+      if (preview) {
+        dismissPreview();
+        return true;
+      }
       if (closeGallery()) return true;
       if (update) {
         if (
@@ -969,6 +1020,7 @@ function Cinema() {
         {(row ? items.slice(0, 8) : items).map((t) => (
           <button
             className="poster"
+            {...bind(t)}
             key={key(t)}
             onClick={(e) => open(t, e.currentTarget)}
           >
@@ -1098,9 +1150,7 @@ function Cinema() {
               </span>
               <button
                 aria-label="Search titles"
-                onClick={() => {
-                  go(1);
-                }}
+                onClick={(e) => switchTab(1, e.currentTarget)}
               >
                 <Search />
               </button>
@@ -1133,6 +1183,7 @@ function Cinema() {
                     select={open}
                     saved={has}
                     toggle={toggle}
+                    bind={bind}
                   />
                 ) : feeds[indices[0]].loading ? (
                   <HeroSkeleton />
@@ -1142,14 +1193,18 @@ function Cinema() {
             ) : tab === 1 ? (
               <>
                 <h1>Search</h1>
-                <input
-                  autoFocus
-                  type="search"
-                  maxLength={100}
-                  placeholder="Find a movie or series"
-                  value={query}
-                  onChange={(e) => search(e.target.value)}
-                />
+                <div className="searchField">
+                  <Search size={21} />
+                  <input
+                    aria-label="Search movies and series"
+                    autoFocus
+                    type="search"
+                    maxLength={100}
+                    placeholder="Find a movie or series"
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                </div>
                 {query.trim() ? (
                   feed(results)
                 ) : (
@@ -1220,9 +1275,7 @@ function Cinema() {
                 <button
                   key={v}
                   aria-pressed={i === tab}
-                  onClick={() => {
-                    go(i);
-                  }}
+                  onClick={(e) => switchTab(i, e.currentTarget)}
                 >
                   <Icon size={22} strokeWidth={1.8} />
                   {v}
@@ -1311,6 +1364,74 @@ function Cinema() {
                 </div>
               </main>
             ),
+          )}
+          {active && !preview && !update && (
+            <div ref={edge} className="swipeEdge" aria-hidden="true" />
+          )}
+          {preview && !update && (
+            <dialog
+              className="quickPreview"
+              aria-label="Title preview"
+              ref={showPreview}
+              onCancel={dismissPreview}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) dismissPreview();
+              }}
+            >
+              <div className="previewCard">
+                <div className="previewArt">
+                  <img
+                    src={
+                      preview.source
+                        .querySelector("img")
+                        ?.getAttribute("src") || image(preview.title)
+                    }
+                    alt=""
+                    onLoad={(e) =>
+                      tintPoster(
+                        e.currentTarget,
+                        e.currentTarget.closest("dialog")!,
+                      )
+                    }
+                  />
+                  <div>
+                    <small>
+                      {preview.title.media_type === "movie"
+                        ? "MOVIE"
+                        : "TV SERIES"}
+                    </small>
+                    <h2>{name(preview.title)}</h2>
+                    <Meta t={preview.title} />
+                  </div>
+                </div>
+                <p>{preview.title.overview || "No synopsis available."}</p>
+                <div className="previewActions">
+                  <Button
+                    fill
+                    onClick={() => {
+                      dismissPreview();
+                      open(preview.title, preview.source);
+                    }}
+                  >
+                    View details <ArrowRight size={17} />
+                  </Button>
+                  <button
+                    aria-pressed={has(preview.title)}
+                    aria-label="Toggle watchlist"
+                    onClick={() => toggle(preview.title)}
+                  >
+                    {has(preview.title) ? <Check /> : <Bookmark />}
+                  </button>
+                </div>
+                <button
+                  className="previewClose"
+                  aria-label="Close preview"
+                  onClick={dismissPreview}
+                >
+                  ×
+                </button>
+              </div>
+            </dialog>
           )}
           {update && <UpdateSheet update={update} dismiss={dismiss} />}
         </div>

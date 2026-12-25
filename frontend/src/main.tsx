@@ -62,12 +62,20 @@ type Update = {
 };
 declare global {
   interface Window {
-    Android?: { send: (action: string) => void };
+    Android?: { send: (action: string) => void; topInset?: () => number };
+    updateStatusInset?: (pixels: number) => void;
     onUpdate?: (u: Update) => void;
     goBack?: () => boolean;
   }
 }
-const webVersion = import.meta.env.VITE_VERSION || "1.0.26";
+window.updateStatusInset = (pixels) => {
+  document.documentElement.style.setProperty(
+    "--status-inset",
+    pixels / window.devicePixelRatio + "px",
+  );
+};
+window.updateStatusInset(window.Android?.topInset?.() ?? 0);
+const webVersion = import.meta.env.VITE_VERSION || "1.0.27";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [House, Search, Bookmark, Settings2];
@@ -337,6 +345,8 @@ function Featured({
       if (!ctx) return;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(poster, 0, 0, canvas.width, canvas.height);
+      const header = section.current?.closest("main")?.querySelector("header");
+      if (header) tintPoster(poster, header);
     };
     paint();
     poster.addEventListener("load", paint);
@@ -762,7 +772,6 @@ function Cinema() {
   );
   const [light, theme] = useState(localStorage.getItem("light") === "true");
   useEffect(() => {
-    send(light ? "light" : "dark");
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", light ? "#f6f7f8" : "#0c0e12");
@@ -774,6 +783,8 @@ function Cinema() {
     useFeed(paths[3], retry),
   ];
   const active = pages.at(-1);
+  const lightBars = light && (!active || active.media_type === "shelf");
+  useEffect(() => send(lightBars ? "light" : "dark"), [lightBars]);
   const { preview, bind, dismissPreview } = usePreview();
   const home = tab === 0 && !active && !update && !preview;
   const gesture = useRef<{ x: number; y: number } | null>(null);
@@ -1143,7 +1154,7 @@ function Cinema() {
             inert={!!(active || update)}
           >
             {home && <PullIndicator ref={indicator} refreshing={refreshing} />}
-            <header>
+            <header className="appBar">
               <span>
                 <Clapperboard />
                 Cine<strong>Track</strong>
@@ -1292,7 +1303,7 @@ function Cinema() {
                 inert={!!update}
                 aria-label={shelves[active.id]}
               >
-                <header>
+                <header className="appBar">
                   <button aria-label="Back" onClick={() => open()}>
                     <ArrowLeft size={22} />
                   </button>

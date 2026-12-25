@@ -1496,11 +1496,22 @@ main.shelf {
   --card: color-mix(in srgb, var(--poster-tone, #e5e9ec) 9%, #f0f1f3);
 }
 .detail:not(.profile) .detailContent {
+  isolation: isolate;
+}
+/* Let the poster glow fade in over the backdrop before reaching the title. */
+.detail:not(.profile) .detailContent::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: -120px 0 auto;
+  height: 440px;
   background: radial-gradient(
-    ellipse 75% 320px at 18% 0,
+    ellipse 75% 320px at 18% 120px,
     color-mix(in srgb, var(--poster-tone, transparent) 20%, transparent),
     transparent
   );
+  mask-image: linear-gradient(transparent, black 120px);
 }
 .detail:not(.profile) .scene:after {
   background: linear-gradient(

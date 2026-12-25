@@ -75,7 +75,7 @@ window.updateStatusInset = (pixels) => {
   );
 };
 window.updateStatusInset(window.Android?.topInset?.() ?? 0);
-const webVersion = import.meta.env.VITE_VERSION || "1.0.27";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.28";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [House, Search, Bookmark, Settings2];

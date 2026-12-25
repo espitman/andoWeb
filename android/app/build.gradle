@@ -1,0 +1,58 @@
+plugins {
+    id 'com.android.application' version '8.7.3'
+    id 'org.jetbrains.kotlin.android' version '1.9.24'
+}
+android {
+    namespace 'io.github.espitman.andoweb'
+    compileSdk 35
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    defaultConfig {
+        applicationId 'io.github.espitman.andoweb'
+        minSdk 26
+        targetSdk 35
+        versionCode 6
+        versionName "1.0.5"
+        manifestPlaceholders = [appLabel:"CineTrack"]
+        def webVersion = new groovy.json.JsonSlurper().parse(file('../../frontend/package.json')).version
+        buildConfigField 'String', 'WEB_VERSION', '"' + webVersion + '"'
+    }
+    def keys = new File(System.getProperty('user.home'), '.config/andoweb')
+    def keyFile = new File(keys, 'release.jks')
+    def passFile = new File(keys, 'release.pass')
+    if (keyFile.exists() && passFile.exists()) {
+        signingConfigs {
+            release {
+                storeFile keyFile
+                storeType 'PKCS12'
+                storePassword passFile.text.trim()
+                keyAlias 'andoweb'
+                keyPassword storePassword
+            }
+        }
+        buildTypes.release.signingConfig = signingConfigs.release
+    }
+    buildTypes {
+        rava {
+            initWith release
+            signingConfig signingConfigs.debug
+        }
+    }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('webAssets')
+}
+tasks.register('bundleWeb', Exec) {
+    workingDir '../../frontend'
+    commandLine 'npm','run','build'
+    inputs.files(fileTree('../../frontend') { exclude 'node_modules/**', 'dist/**' })
+    outputs.dir '../../frontend/dist'
+}
+tasks.register('copyWeb', Sync) {
+    dependsOn bundleWeb
+    from '../../frontend/dist'
+    into layout.buildDirectory.dir('webAssets/www')
+}
+preBuild.dependsOn copyWeb
+
+dependencies {
+    implementation files("libs/rava-client-release.aar")
+    testImplementation 'junit:junit:4.13.2' }

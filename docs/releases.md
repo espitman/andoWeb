@@ -9,7 +9,7 @@
 Kotlin از [لینک ثابت آخرین انتشار](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases) برای بررسی نسخه استفاده می‌کند. نام مالک و مخزن در نمونه‌ها جایگزین می‌شوند.
 
 ```text
-https://github.com/OWNER/REPO/releases/latest/download/manifest.json
+https://github.com/espitman/andoWeb/releases/latest/download/manifest.json
 ```
 
 ## نمونه پیشنهادی manifest.json
@@ -22,7 +22,7 @@ https://github.com/OWNER/REPO/releases/latest/download/manifest.json
   "minNativeVersion": "1.0.0",
   "minWebViewVersion": 120,
   "size": 2456789,
-  "url": "https://github.com/OWNER/REPO/releases/download/v1.5.0/bundle.zip",
+  "url": "https://github.com/espitman/andoWeb/releases/download/v1.5.0/bundle.zip",
   "sha256": "<SHA-256 of bundle.zip>",
   "changelog": ["بهبود عملکرد", "رفع مشکلات ظاهری"],
   "signature": "<base64 signature>"
@@ -60,4 +60,4 @@ required = forceUpdate || currentWebVersion < minSupportedVersion
 
 با انتشار تگ نسخه، فرایند ساخت می‌تواند خودکار شود. ابتدا بیلد و آزمون، سپس ساخت ZIP، محاسبه اندازه و SHA-256، تولید و امضای مشخصات انتشار انجام شود. هر دو فایل ابتدا در پیش‌نویس Release قرار بگیرند و پس از بررسی با هم منتشر شوند.
 
-امضا باید تمام فیلدهای سند به‌جز خود `signature` را با قالب سریال‌سازی یکسان پوشش دهد. کلید خصوصی فقط در محیط امن انتشار و کلید عمومی در APK نگهداری شود. به این ترتیب آدرس، هش و سیاست اجبار نیز قابل بررسی‌اند. الگوریتم و قالب دقیق امضا پیش از پیاده‌سازی تعیین شوند.
+امضا باید تمام فیلدهای سند به‌جز خود `signature` را با قالب سریال‌سازی یکسان پوشش دهد. کلید خصوصی فقط در محیط امن انتشار و کلید عمومی در APK نگهداری شود. به این ترتیب آدرس، هش و سیاست اجبار نیز قابل بررسی‌اند. نسخه فعلی از SHA256withRSA استفاده می‌کند. ترتیب فیلدها و نحوه ترکیب آن‌ها با خط جدید در [اسکریپت انتشار](../scripts/release.py) مشخص شده است.

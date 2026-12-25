@@ -12,11 +12,14 @@ import { useEffect, useState, useRef, useImperativeHandle } from "react";
 import { createRoot } from "react-dom/client";
 import Framework7 from "framework7/lite";
 import Framework7React, { App, Page, Button } from "framework7-react";
+import SheetModule from "framework7/components/sheet";
+import { closeSummary } from "./MovieSummary";
 import Popup from "framework7/components/popup";
 import PhotoBrowser from "framework7/components/photo-browser";
 import FrameworkSwiper from "framework7/components/swiper";
 import { closeGallery } from "./Gallery";
 import "framework7/css";
+import "framework7/components/sheet/css";
 import "framework7/components/popup/css";
 import "framework7/components/swiper/css";
 import "framework7/components/photo-browser/css";
@@ -50,7 +53,13 @@ import {
 } from "./interactions";
 import "./style.css";
 
-Framework7.use([Popup, FrameworkSwiper, PhotoBrowser, Framework7React]);
+Framework7.use([
+  SheetModule,
+  Popup,
+  FrameworkSwiper,
+  PhotoBrowser,
+  Framework7React,
+]);
 type Update = {
   state: string;
   version?: string;
@@ -62,7 +71,11 @@ type Update = {
 };
 declare global {
   interface Window {
-    Android?: { send: (action: string) => void; topInset?: () => number };
+    Android?: {
+      send: (action: string) => void;
+      topInset?: () => number;
+      summary?: (json: string) => void;
+    };
     updateStatusInset?: (pixels: number) => void;
     onUpdate?: (u: Update) => void;
     goBack?: () => boolean;
@@ -75,7 +88,7 @@ window.updateStatusInset = (pixels) => {
   );
 };
 window.updateStatusInset(window.Android?.topInset?.() ?? 0);
-const webVersion = import.meta.env.VITE_VERSION || "1.0.28";
+const webVersion = import.meta.env.VITE_VERSION || "1.0.30";
 const send = (action: string) => window.Android?.send(action);
 const nav = ["Discover", "Search", "My list", "Settings"];
 const icons = [House, Search, Bookmark, Settings2];
@@ -977,6 +990,7 @@ function Cinema() {
   useEffect(() => {
     let installing = false;
     window.onUpdate = (u) => {
+      if (u.state !== "idle") closeSummary();
       if (u.state !== "idle") {
         closeGallery();
         dismissPreview();
@@ -1007,7 +1021,7 @@ function Cinema() {
         dismissPreview();
         return true;
       }
-      if (closeGallery()) return true;
+      if (closeSummary() || closeGallery()) return true;
       if (update) {
         if (
           !update.required &&
@@ -1354,7 +1368,12 @@ function Cinema() {
                       <Meta t={active} />
                     </div>
                   </div>
-                  <div className="choices">
+                  <Details
+                    key={key(active)}
+                    t={active}
+                    onActor={open}
+                    related={(items) => posterRow(5, { items })}
+                  >
                     {[Bookmark, Heart, Eye].map((Icon, i) => (
                       <button
                         key={i}
@@ -1365,13 +1384,7 @@ function Cinema() {
                         {lists[i]}
                       </button>
                     ))}
-                  </div>
-                  <Details
-                    key={key(active)}
-                    t={active}
-                    onActor={open}
-                    related={(items) => posterRow(5, { items })}
-                  />
+                  </Details>
                 </div>
               </main>
             ),

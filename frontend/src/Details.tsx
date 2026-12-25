@@ -1,3 +1,4 @@
+import { MovieSummary } from "./MovieSummary";
 import { Gallery } from "./Gallery";
 import { useEffect, useState, Fragment, ReactNode } from "react";
 import { base, Title, genres } from "./api";
@@ -50,10 +51,12 @@ const date = (v?: string) =>
       })
     : null;
 export function Details({
+  children,
   t,
   onActor,
   related,
 }: {
+  children: ReactNode;
   t: Title;
   onActor: (actor: Actor, el: HTMLElement) => void;
   related: (items: Title[]) => ReactNode;
@@ -122,6 +125,12 @@ export function Details({
   ] as const;
   return (
     <>
+      <div className="choices">
+        {children}
+        {!tv && (
+          <MovieSummary movie={t} overview={info?.overview || t.overview} />
+        )}
+      </div>
       {info && (
         <div className="stats">
           {info.runtime ? (
